@@ -1,4 +1,4 @@
-#include "../../include/general_utils/vec4.hpp"
+#include "general_utils/vec4.hpp"
 
 Vec4::Vec4(double x, double y, double z, double w) : x{x}, y{y}, z{z}, w{w} {}
 Vec4::Vec4(Vec3 coords, double w)

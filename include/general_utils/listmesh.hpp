@@ -1,5 +1,5 @@
 #pragma once
-#include "vec3.hpp"
+#include "general_utils/vec3.hpp"
 #include <vector>
 
 class ListMesh {

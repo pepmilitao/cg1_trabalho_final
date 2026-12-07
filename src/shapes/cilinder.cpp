@@ -1,4 +1,4 @@
-#include "../../include/shapes/cilinder.hpp"
+#include "shapes/cilinder.hpp"
 #include <cmath>
 
 Cilinder::Cilinder(double radius, Vec3 center_base, Vec3 direction,

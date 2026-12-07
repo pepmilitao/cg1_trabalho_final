@@ -1,5 +1,9 @@
 # Trabalho final - CG1
 
+## Como clonar?
+
+`git clone --recurse-submodules https://github.com/pepmilitao/cg1_trabalho_final`
+
 ## Como executar?
 
 ### Requerimentos
@@ -9,4 +13,5 @@
 
 ### Comando
 
-- `g++ -o main.bin main.cpp src/general_utils/* src/scene_utils/* src/shapes/* src/scene.cpp -lSDL3`
+`cmake -S . -B build -G Ninja`
+`cmake --build build`

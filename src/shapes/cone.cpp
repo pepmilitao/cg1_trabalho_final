@@ -1,4 +1,4 @@
-#include "../../include/shapes/cone.hpp"
+#include "shapes/cone.hpp"
 #include <cmath>
 
 Cone::Cone(double radius, Vec3 center_base, Vec3 direction, double height,

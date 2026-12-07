@@ -1,17 +1,17 @@
-#include "include/general_utils/listmesh.hpp"
-#include "include/general_utils/vec3.hpp"
+#include "general_utils/listmesh.hpp"
+#include "general_utils/vec3.hpp"
 
-#include "include/scene_utils/camera.hpp"
-#include "include/scene_utils/color.hpp"
-#include "include/scene_utils/light.hpp"
+#include "scene_utils/camera.hpp"
+#include "scene_utils/color.hpp"
+#include "scene_utils/light.hpp"
 
-#include "include/shapes/cilinder.hpp"
-#include "include/shapes/cone.hpp"
-#include "include/shapes/mesh.hpp"
-#include "include/shapes/plane.hpp"
-#include "include/shapes/sphere.hpp"
+#include "shapes/cilinder.hpp"
+#include "shapes/cone.hpp"
+#include "shapes/mesh.hpp"
+#include "shapes/plane.hpp"
+#include "shapes/sphere.hpp"
 
-#include "include/scene.hpp"
+#include "scene.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_error.h>

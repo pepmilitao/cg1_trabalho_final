@@ -1,7 +1,7 @@
 #pragma once
 #include <cmath>
-#include <stdexcept> 
-#include "vec3.hpp"
+#include <stdexcept>
+#include "general_utils/vec3.hpp"
 
 class Vec4 {
       public:

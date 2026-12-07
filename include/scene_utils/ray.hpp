@@ -1,5 +1,5 @@
 #pragma once
-#include "../general_utils/vec3.hpp"
+#include "general_utils/vec3.hpp"
 
 class Ray {
       public:

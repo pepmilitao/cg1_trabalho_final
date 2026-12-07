@@ -1,8 +1,8 @@
 #pragma once
-#include "../general_utils/vec3.hpp"
-#include "../scene_utils/ray.hpp"
-#include "plane.hpp"
-#include "shape.hpp"
+#include "general_utils/vec3.hpp"
+#include "scene_utils/ray.hpp"
+#include "shapes/plane.hpp"
+#include "shapes/shape.hpp"
 #include <cmath>
 
 class Cilinder : public Shape {

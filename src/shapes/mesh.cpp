@@ -1,4 +1,4 @@
-#include "../../include/shapes/mesh.hpp"
+#include "shapes/mesh.hpp"
 #include <iostream>
 
 Mesh::Mesh(ListMesh lm, Color color) : lm{lm}, Shape(color) {}

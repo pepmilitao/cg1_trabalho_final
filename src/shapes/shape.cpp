@@ -1,4 +1,4 @@
-#include "../../include/shapes/shape.hpp"
+#include "shapes/shape.hpp"
 
 Shape::Shape(Color color) : color{color} {}
 Shape::~Shape() = default;

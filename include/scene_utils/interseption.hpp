@@ -1,4 +1,4 @@
-#include "../general_utils/vec3.hpp"
+#include "general_utils/vec3.hpp"
 
 class Interseption {
       public:

@@ -1,8 +1,8 @@
 #pragma once
-#include "../general_utils/vec3.hpp"
-#include "../scene_utils/color.hpp"
-#include "../scene_utils/interseption.hpp"
-#include "../scene_utils/ray.hpp"
+#include "general_utils/vec3.hpp"
+#include "scene_utils/color.hpp"
+#include "scene_utils/interseption.hpp"
+#include "scene_utils/ray.hpp"
 
 class Shape {
       public:

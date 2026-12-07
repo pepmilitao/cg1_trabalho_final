@@ -1,4 +1,4 @@
-#include "../../include/shapes/sphere.hpp"
+#include "shapes/sphere.hpp"
 
 Sphere::Sphere(double radius, Vec3 center, Color color)
     : radius{radius}, center{center}, Shape(color) {};

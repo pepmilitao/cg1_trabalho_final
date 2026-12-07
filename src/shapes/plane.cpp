@@ -1,4 +1,4 @@
-#include "../../include/shapes/plane.hpp"
+#include "shapes/plane.hpp"
 
 Plane::Plane(Vec3 known_point, Vec3 normal, Color color)
     : known_point{known_point}, normal{normal}, Shape(color) {}
