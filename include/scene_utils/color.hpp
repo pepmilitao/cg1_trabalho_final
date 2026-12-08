@@ -6,6 +6,9 @@ class Color {
         Vec3 k_dif;
         Vec3 k_esp;
         Vec3 k_amb;
-        double alpha;
-        Color(Vec3 k_dif, Vec3 k_esp, Vec3 k_amb, double alpha);
+        double alpha = 1.0;
+
+        Color() = default;
+
+        Color(Vec3 k_dif, Vec3 k_esp, Vec3 k_amb, double alpha) : k_dif{k_dif}, k_esp{k_esp}, k_amb{k_amb}, alpha{alpha} {};
 };
