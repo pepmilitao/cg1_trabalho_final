@@ -1,6 +1,5 @@
 #pragma once
 #include "general_utils/mat4.hpp"
-#include "general_utils/vec3.hpp"
 #include "scene_utils/surface_properties.hpp"
 #include "scene_utils/interseption.hpp"
 #include "scene_utils/ray.hpp"

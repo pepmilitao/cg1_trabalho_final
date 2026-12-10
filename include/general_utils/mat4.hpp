@@ -3,9 +3,7 @@
 #include "general_utils/vec3.hpp"
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <numeric>
-#include <stdexcept>
 
 namespace cg {
 class Mat4 {
