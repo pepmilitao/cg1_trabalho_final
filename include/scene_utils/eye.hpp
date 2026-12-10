@@ -5,6 +5,7 @@
 #include <limits>
 #include <memory>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 #include "general_utils/mat4.hpp"
@@ -178,11 +179,38 @@ class Eye {
         std::vector<std::vector<SurfaceProperties>> frame(
             height_res, std::vector<SurfaceProperties>(width_res));
 
-        for (int i = 0; i < height_res; ++i) {
-            for (int j = 0; j < width_res; ++j) {
-                Ray3D ray = generateRay(i, j);
-                frame[i][j] = traceRay(ray, camera_world);
-            }
+        unsigned int num_threads = std::thread::hardware_concurrency();
+
+        if (num_threads == 0)
+            num_threads = 8;
+
+        num_threads = std::min(num_threads, static_cast<unsigned int>(height_res));
+
+        std::vector<std::thread> threads;
+
+        int rows_per_thread = height_res / num_threads;
+        int remaining_rows = height_res % num_threads;
+
+        int start = 0;
+
+        for (unsigned int t = 0; t < num_threads; ++t) {
+            int rows = rows_per_thread + (t < remaining_rows ? 1 : 0);
+            int end = start + rows;
+
+            threads.emplace_back([this, &frame, &camera_world, start, end]() {
+                for (int i = start; i < end; ++i) {
+                    for (int j = 0; j < width_res; ++j) {
+                        Ray3D ray = generateRay(i, j);
+                        frame[i][j] = traceRay(ray, camera_world);
+                    }
+                }
+            });
+
+            start = end;
+        }
+
+        for (auto& thread : threads) {
+            thread.join();
         }
 
         return frame;

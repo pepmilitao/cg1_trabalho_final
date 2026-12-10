@@ -11,6 +11,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(raylib CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
 file(GLOB_RECURSE PROJETO_SOURCES CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/main.cpp"
@@ -22,4 +23,4 @@ target_include_directories(CG1 PRIVATE
     "${PROJECT_SOURCE_DIR}/include"
 )
 
-target_link_libraries(CG1 PRIVATE raylib)
+target_link_libraries(CG1 PRIVATE raylib Threads::Threads)

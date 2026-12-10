@@ -13,7 +13,9 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -82,7 +84,12 @@ int main() {
     world.setAmbientLight({0.3, 0.3, 0.3});
 
     // Renderização
+    auto start = std::chrono::high_resolution_clock::now();
     std::vector<std::vector<cg::SurfaceProperties>> frame = camera.renderFrame(world);
+    auto end = std::chrono::high_resolution_clock::now();
+    double elapsed = std::chrono::duration<double, std::milli>(end - start).count();
+    std::cout << "Render time: " << elapsed << " ms | "
+              << "FPS estimado: " << 1000.0 / elapsed << '\n';
 
     // Conversão para RGBA
     std::vector<::Color> pixels(camera.width_res * camera.height_res);
