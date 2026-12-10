@@ -1,9 +1,9 @@
 #include "general_utils/mat4.hpp"
 #include "general_utils/vec3.hpp"
 
-#include "material_utils/color.hpp"
 #include "material_utils/texture.hpp"
 #include "material_utils/texture_material.hpp"
+#include "scene_utils/color.hpp"
 #include "scene_utils/eye.hpp"
 #include "scene_utils/light.hpp"
 #include "scene_utils/world.hpp"
@@ -50,41 +50,41 @@ int main() {
     auto plane_x = std::make_shared<cg::Plane>();
     plane_x->setKnownPoint({0, 0, 0});
     plane_x->setNormal({1, 0, 0});
-    plane_x->setMaterial(cg::Color{k_brown, k_white, k_brown, 10.0});
+    plane_x->setColor(cg::Color{k_brown, k_white, k_brown, 10.0});
 
     // Plano X (YZ) - Parede paralela
     auto plane_x2 = std::make_shared<cg::Plane>();
     plane_x2->setKnownPoint({1000, 0, 0});
     plane_x2->setNormal({-1, 0, 0});
-    plane_x2->setMaterial(cg::Color{k_brown, k_white, k_brown, 10.0});
+    plane_x2->setColor(cg::Color{k_brown, k_white, k_brown, 10.0});
 
     // Plano Y (XZ) - Chão
     auto plane_y = std::make_shared<cg::Plane>();
     plane_y->setKnownPoint({0, 0, 0});
     plane_y->setNormal({0, 1, 0});
-    plane_y->setMaterial(cg::Color{k_dark_brown, k_black, k_dark_brown, 10.0});
+    plane_y->setColor(cg::Color{k_dark_brown, k_black, k_dark_brown, 10.0});
 
     // Plano Y (XZ) - Teto
     auto plane_y2 = std::make_shared<cg::Plane>();
     plane_y2->setKnownPoint({0, 400, 0});
     plane_y2->setNormal({0, -1, 0});
-    plane_y2->setMaterial(cg::Color{k_brown, k_white, k_brown, 10.0});
+    plane_y2->setColor(cg::Color{k_brown, k_white, k_brown, 10.0});
 
     // Plano Z (XY) - Parede
     auto plane_z = std::make_shared<cg::Plane>();
     plane_z->setKnownPoint({0, 0, 0});
     plane_z->setNormal({0, 0, 1});
-    plane_z->setMaterial(cg::Color{k_brown, k_white, k_brown, 10.0});
+    plane_z->setColor(cg::Color{k_brown, k_white, k_brown, 10.0});
 
     // Plano Z (XY) - Parede paralela
     auto plane_z2 = std::make_shared<cg::Plane>();
     plane_z2->setKnownPoint({0, 0, 1000});
     plane_z2->setNormal({0, 0, -1});
-    plane_z2->setMaterial(cg::Color{k_brown, k_white, k_brown, 10.0});
+    plane_z2->setColor(cg::Color{k_brown, k_white, k_brown, 10.0});
 
     // Caixa
     auto box = std::make_shared<cg::Box>(100.0, 200.0, 40.0);
-    box->setMaterial(cg::Color{k_red, k_white, k_red, 20.0});
+    box->setColor(cg::Color{k_red, k_white, k_red, 20.0});
 
     cg::Mat4 model = cg::Mat4::translation(100, 100, 100) * cg::Mat4::rotationY(M_PI / 4.0);
 
@@ -105,9 +105,7 @@ int main() {
     cylinder->setCenterTop({100, 150, 100});
     cylinder->setIsBase(true);
     cylinder->setIsTop(true);
-    // cylinder->setMaterial(cg::Color{k_blue, k_white, k_blue, 20.0});
-    cylinder->setMaterial(
-        std::make_shared<cg::TextureMaterial>(cat, cg::Color{k_white, k_white, k_black, 20.0}));
+    cylinder->setColor(cg::Color{k_blue, k_white, k_blue, 20.0});
 
     auto cone = std::make_shared<cg::Cone>();
     cone->setRadius(50);
@@ -116,7 +114,7 @@ int main() {
     cone->setHeight(150);
     cone->setVertice({300, 150, 100});
     cone->setIsBase(true);
-    cone->setMaterial(cg::Color{k_red, k_white, k_red, 20.0});
+    cone->setColor(cg::Color{k_red, k_white, k_red, 20.0});
 
     // Luz
     auto light = std::make_shared<cg::Light>(cg::Vec3{500, 190, 500}, cg::Vec3{0.8, 0.8, 0.8});
@@ -154,7 +152,7 @@ int main() {
 
         for (int i = 0; i < camera.height_res; ++i) {
             for (int j = 0; j < camera.width_res; ++j) {
-                cg::Vec3 color = frame[i][j].getDiffuse();
+                cg::Vec3 color = frame[i][j].k_dif;
 
                 pixels[i * camera.width_res + j] = {toByte(color.x), toByte(color.y),
                                                     toByte(color.z), 255};
@@ -206,7 +204,7 @@ int main() {
 
                 if (selected) {
                     // Altera o material do objeto selecionado.
-                    selected->setMaterial(cg::Color{k_purple, k_black, k_purple, 1.0});
+                    selected->setColor(cg::Color{k_purple, k_black, k_purple, 1.0});
 
                     // Renderiza novamente.
                     frame = camera.renderFrame(world);
