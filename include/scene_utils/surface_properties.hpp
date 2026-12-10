@@ -4,7 +4,7 @@
 
 namespace cg {
 class SurfaceProperties {
-public:
+  public:
     Vec3 k_dif;
     Vec3 k_esp;
     Vec3 k_amb;
@@ -13,9 +13,6 @@ public:
     SurfaceProperties() = default;
 
     SurfaceProperties(Vec3 k_dif, Vec3 k_esp, Vec3 k_amb, double alpha)
-        : k_dif{k_dif},
-          k_esp{k_esp},
-          k_amb{k_amb},
-          alpha{alpha} {}
+        : k_dif{k_dif}, k_esp{k_esp}, k_amb{k_amb}, alpha{alpha} {}
 };
-}
+} // namespace cg

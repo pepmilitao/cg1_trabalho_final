@@ -74,5 +74,34 @@ class Mat4 {
 
         return Vec3{result[0] / result[3], result[1] / result[3], result[2] / result[3]};
     }
+
+    static Mat4 translation(double x, double y, double z) {
+        return Mat4::from({1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1});
+    }
+
+    static Mat4 scale(double x, double y, double z) {
+        return Mat4::from({x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1});
+    }
+
+    static Mat4 rotationX(double angle) {
+        double c = std::cos(angle);
+        double s = std::sin(angle);
+
+        return Mat4::from({1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 0, 0, 1});
+    }
+
+    static Mat4 rotationY(double angle) {
+        double c = std::cos(angle);
+        double s = std::sin(angle);
+
+        return Mat4::from({c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 0, 0, 0, 1});
+    }
+
+    static Mat4 rotationZ(double angle) {
+        double c = std::cos(angle);
+        double s = std::sin(angle);
+
+        return Mat4::from({c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
+    }
 };
-}
+} // namespace cg

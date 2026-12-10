@@ -1,6 +1,6 @@
 #pragma once
-#include "general_utils/vec3.hpp"
 #include "general_utils/mat4.hpp"
+#include "general_utils/vec3.hpp"
 #include "scene_utils/ray.hpp"
 #include "shapes/shape.hpp"
 #include <memory>
@@ -48,4 +48,4 @@ class Plane : public Shape {
         return result;
     }
 };
-}
+} // namespace cg

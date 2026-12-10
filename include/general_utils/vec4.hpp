@@ -53,4 +53,4 @@ class Vec4 {
         return Vec3(x, y, z);
     }
 };
-}
+} // namespace cg

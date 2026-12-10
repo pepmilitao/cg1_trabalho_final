@@ -59,11 +59,7 @@ class Vec3 {
     }
 
     Vec3 cross_at(const Vec3& b) const {
-        return {
-            x * b.x,
-            y * b.y,
-            z * b.z
-        };
+        return {x * b.x, y * b.y, z * b.z};
     }
 
     // Módulo (Comprimento do Vetor)
@@ -97,4 +93,4 @@ class Vec3 {
         return b * this->dot(b);
     }
 };
-}
+} // namespace cg

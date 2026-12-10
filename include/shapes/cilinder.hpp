@@ -179,4 +179,4 @@ class Cilinder : public Shape {
         return result;
     }
 };
-}
+} // namespace cg

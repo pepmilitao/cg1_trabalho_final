@@ -26,4 +26,4 @@ class Ray3D {
         return origin + direction * t;
     }
 };
-}
+} // namespace cg

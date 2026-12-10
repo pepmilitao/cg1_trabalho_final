@@ -10,8 +10,7 @@ class ListMesh {
 
     ListMesh() = default;
 
-    ListMesh(const std::vector<Vec3>& vertices,
-             const std::vector<std::vector<int>>& faces)
+    ListMesh(const std::vector<Vec3>& vertices, const std::vector<std::vector<int>>& faces)
         : vertices{vertices}, faces{faces} {}
 };
-}
+} // namespace cg

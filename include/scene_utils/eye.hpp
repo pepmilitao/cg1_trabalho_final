@@ -9,8 +9,8 @@
 
 #include "general_utils/mat4.hpp"
 #include "general_utils/vec3.hpp"
-#include "scene_utils/surface_properties.hpp"
 #include "scene_utils/ray.hpp"
+#include "scene_utils/surface_properties.hpp"
 #include "scene_utils/world.hpp"
 
 namespace cg {
@@ -34,8 +34,7 @@ class Eye {
 
     Eye() : eye(0, 0, 0), at(0, 0, -1), up(0, 1, 0) {}
 
-    Eye(Vec3 eye, Vec3 at, Vec3 up)
-        : eye(eye), at(at), up(up) {}
+    Eye(Vec3 eye, Vec3 at, Vec3 up) : eye(eye), at(at), up(up) {}
 
     // Setters
     void setEye(const Vec3& p) {
@@ -79,12 +78,8 @@ class Eye {
         Vec3 i = up.cross(k).norm();
         Vec3 j = k.cross(i);
 
-        return Mat4::from({
-            i.x, i.y, i.z, -i.dot(eye),
-            j.x, j.y, j.z, -j.dot(eye),
-            k.x, k.y, k.z, -k.dot(eye),
-            0,   0,   0,    1
-        });
+        return Mat4::from({i.x, i.y, i.z, -i.dot(eye), j.x, j.y, j.z, -j.dot(eye), k.x, k.y, k.z,
+                           -k.dot(eye), 0, 0, 0, 1});
     }
 
     // Gera o raio de um pixel em coordenadas de câmera
@@ -95,24 +90,18 @@ class Eye {
         double x = -w_width / 2.0 + dx * (j + 0.5);
         double y = w_height / 2.0 - dy * (i + 0.5);
 
-        return Ray3D(
-            Vec3(0, 0, 0),
-            Vec3(x, y, -d).norm()
-        );
+        return Ray3D(Vec3(0, 0, 0), Vec3(x, y, -d).norm());
     }
 
     // Gera o frame completo da cena
     std::vector<std::vector<SurfaceProperties>> renderFrame(const World& world) const {
-        if (width_res <= 0 || height_res <= 0 ||
-            w_width <= 0.0 || w_height <= 0.0 || d <= 0.0) {
+        if (width_res <= 0 || height_res <= 0 || w_width <= 0.0 || w_height <= 0.0 || d <= 0.0) {
             throw std::invalid_argument("Invalid camera parameters");
         }
 
         Vec3 k = eye - at;
 
-        if (k.mag() < 1e-12 ||
-            up.mag() < 1e-12 ||
-            up.cross(k).mag() < 1e-12) {
+        if (k.mag() < 1e-12 || up.mag() < 1e-12 || up.cross(k).mag() < 1e-12) {
             throw std::invalid_argument("Invalid camera orientation");
         }
 
@@ -120,9 +109,7 @@ class Eye {
         World camera_world = transformWorld(world, view);
 
         std::vector<std::vector<SurfaceProperties>> frame(
-            height_res,
-            std::vector<SurfaceProperties>(width_res)
-        );
+            height_res, std::vector<SurfaceProperties>(width_res));
 
         for (int i = 0; i < height_res; ++i) {
             for (int j = 0; j < width_res; ++j) {
@@ -136,12 +123,8 @@ class Eye {
 
   private:
     // Calcula a iluminação Phong
-    Vec3 pixelColor(
-        const World& world,
-        const std::shared_ptr<Shape>& shape,
-        const Vec3& dir,
-        const Interseption& intersection
-    ) const {
+    Vec3 pixelColor(const World& world, const std::shared_ptr<Shape>& shape, const Vec3& dir,
+                    const Interseption& intersection) const {
         Vec3 e_ret = world.getAmbientLight().cross_at(shape->color.k_amb);
 
         Vec3 n = intersection.normal.norm();
@@ -165,8 +148,7 @@ class Eye {
                 Interseption shadow_intersection;
 
                 if (object->intercepts(light_ray, shadow_intersection)) {
-                    if (shadow_intersection.t > 1e-8 &&
-                        shadow_intersection.t < 1.0) {
+                    if (shadow_intersection.t > 1e-8 && shadow_intersection.t < 1.0) {
                         isShadow = true;
                         break;
                     }
@@ -185,13 +167,11 @@ class Eye {
                 Vec3 r = n * (2.0 * nl) - l;
                 double rv = r.dot(v);
 
-                Vec3 e_dif =
-                    light->intensity.cross_at(shape->color.k_dif) * nl;
+                Vec3 e_dif = light->intensity.cross_at(shape->color.k_dif) * nl;
 
-                Vec3 e_esp = (rv > 0.0)
-                    ? light->intensity.cross_at(shape->color.k_esp) *
-                          std::pow(rv, shape->color.alpha)
-                    : Vec3{0, 0, 0};
+                Vec3 e_esp = (rv > 0.0) ? light->intensity.cross_at(shape->color.k_esp) *
+                                              std::pow(rv, shape->color.alpha)
+                                        : Vec3{0, 0, 0};
 
                 e_ret = e_ret + e_dif + e_esp;
             }
@@ -214,8 +194,7 @@ class Eye {
         for (const std::shared_ptr<Shape>& object : world.getObjects()) {
             Interseption intersection;
 
-            if (object->intercepts(ray, intersection) &&
-                intersection.t > 0.0 &&
+            if (object->intercepts(ray, intersection) && intersection.t > 0.0 &&
                 intersection.t < closest_so_far) {
 
                 closest_so_far = intersection.t;
@@ -227,12 +206,7 @@ class Eye {
         Vec3 color{0, 0, 0};
 
         if (hit_object) {
-            color = pixelColor(
-                world,
-                hit_object,
-                ray.direction,
-                closest_intersection
-            );
+            color = pixelColor(world, hit_object, ray.direction, closest_intersection);
         }
 
         SurfaceProperties result;
@@ -256,8 +230,7 @@ class Eye {
         for (const auto& light : world.getLights()) {
             auto transformed_light = std::make_shared<Light>(*light);
 
-            transformed_light->position =
-                matrix.transform(light->position, 1.0);
+            transformed_light->position = matrix.transform(light->position, 1.0);
 
             result.addLight(transformed_light);
         }
@@ -265,4 +238,4 @@ class Eye {
         return result;
     }
 };
-}
+} // namespace cg

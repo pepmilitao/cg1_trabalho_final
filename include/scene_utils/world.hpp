@@ -48,4 +48,4 @@ class World {
         lights.clear();
     }
 };
-}
+} // namespace cg

@@ -24,4 +24,4 @@ class Light {
         intensity = i;
     }
 };
-}
+} // namespace cg

@@ -7,4 +7,4 @@ class Interseption {
     Vec3 normal;
     double t;
 };
-}
+} // namespace cg
