@@ -2,14 +2,14 @@
 
 ## Como clonar?
 
-`git clone --recurse-submodules https://github.com/pepmilitao/cg1_trabalho_final`
+`git clone https://github.com/pepmilitao/cg1_trabalho_final`
 
 ## Como executar?
 
 ### Requerimentos
 
 - `g++`
-- `SDL` instalado no sistema
+- `raylib` instalado no sistema
 
 ### Comando
 
