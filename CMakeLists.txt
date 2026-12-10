@@ -9,10 +9,11 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-add_subdirectory(vendored/SDL EXCLUDE_FROM_ALL)
+
+find_package(raylib CONFIG REQUIRED)
 
 file(GLOB_RECURSE PROJETO_SOURCES CONFIGURE_DEPENDS
-    "${PROJECT_SOURCE_DIR}/src/*.cpp"
+    "${PROJECT_SOURCE_DIR}/main.cpp"
 )
 
 add_executable(CG1 ${PROJETO_SOURCES})
@@ -21,4 +22,4 @@ target_include_directories(CG1 PRIVATE
     "${PROJECT_SOURCE_DIR}/include"
 )
 
-target_link_libraries(CG1 PRIVATE SDL3::SDL3)
+target_link_libraries(CG1 PRIVATE raylib)

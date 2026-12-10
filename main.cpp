@@ -1,0 +1,145 @@
+#include "general_utils/vec3.hpp"
+
+#include "scene_utils/eye.hpp"
+#include "scene_utils/surface_properties.hpp"
+#include "scene_utils/light.hpp"
+#include "scene_utils/world.hpp"
+
+#include "shapes/plane.hpp"
+#include "shapes/sphere.hpp"
+
+#include <raylib.h>
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <vector>
+
+int main() {
+    // Câmera
+    cg::Vec3 eye{100, 100, 250};
+    cg::Vec3 at{150, 100, 100};
+    cg::Vec3 up{0, 1, 0};
+
+    cg::Eye camera(eye, at, up);
+    camera.setResolution(800, 600);
+    camera.setWindowSize(2.0, 1.5);
+    camera.setFocalDistance(1.0);
+
+    cg::World world;
+
+    // Materiais
+    cg::Vec3 k_red{0.8, 0.2, 0.2};
+    cg::Vec3 k_green{0.2, 0.8, 0.2};
+    cg::Vec3 k_blue{0.2, 0.2, 0.8};
+    cg::Vec3 k_white{0.8, 0.8, 0.8};
+    cg::Vec3 k_black{0, 0, 0};
+
+    // Plano X (YZ) - Vermelho
+    auto plane_x = std::make_shared<cg::Plane>();
+    plane_x->setKnownPoint({0, 0, 0});
+    plane_x->setNormal({1, 0, 0});
+    plane_x->setColor(cg::SurfaceProperties(
+        k_red, k_black, k_red, 1.0
+    ));
+
+    // Plano Y (XZ) - Verde
+    auto plane_y = std::make_shared<cg::Plane>();
+    plane_y->setKnownPoint({0, 0, 0});
+    plane_y->setNormal({0, 1, 0});
+    plane_y->setColor(cg::SurfaceProperties(
+        k_green, k_black, k_green, 1.0
+    ));
+
+    // Plano Z (XY) - Azul
+    auto plane_z = std::make_shared<cg::Plane>();
+    plane_z->setKnownPoint({0, 0, 0});
+    plane_z->setNormal({0, 0, 1});
+    plane_z->setColor(cg::SurfaceProperties(
+        k_blue, k_black, k_blue, 1.0
+    ));
+
+    // Esfera
+    auto sphere = std::make_shared<cg::Sphere>();
+    sphere->setRadius(20.0);
+    sphere->setCenter({100, 100, 100});
+    sphere->setColor(cg::SurfaceProperties(
+        k_white, k_white, k_white, 20.0
+    ));
+
+    // Luz
+    auto light = std::make_shared<cg::Light>(
+        cg::Vec3{300, 400, 300},
+        cg::Vec3{0.8, 0.8, 0.8}
+    );
+
+    // Montagem do mundo
+    world.addObject(plane_x);
+    world.addObject(plane_y);
+    world.addObject(plane_z);
+    world.addObject(sphere);
+
+    world.addLight(light);
+    world.setAmbientLight({0.3, 0.3, 0.3});
+
+    // Renderização
+    std::vector<std::vector<cg::SurfaceProperties>> frame =
+        camera.renderFrame(world);
+
+    // Conversão para RGBA
+    std::vector<::Color> pixels(
+        camera.width_res * camera.height_res
+    );
+
+    auto toByte = [](double value) -> unsigned char {
+        return static_cast<unsigned char>(
+            std::lround(std::clamp(value, 0.0, 1.0) * 255.0)
+        );
+    };
+
+    for (int i = 0; i < camera.height_res; ++i) {
+        for (int j = 0; j < camera.width_res; ++j) {
+            cg::Vec3 color = frame[i][j].k_dif;
+
+            pixels[i * camera.width_res + j] = {
+                toByte(color.x),
+                toByte(color.y),
+                toByte(color.z),
+                255
+            };
+        }
+    }
+
+    // Exibição com raylib
+    InitWindow(camera.width_res, camera.height_res, "CG1");
+
+    if (!IsWindowReady()) {
+        return 1;
+    }
+
+    SetTargetFPS(60);
+
+    Image image = {
+        pixels.data(),
+        camera.width_res,
+        camera.height_res,
+        1,
+        PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+    };
+
+    Texture2D texture = LoadTextureFromImage(image);
+
+    while (!WindowShouldClose()) {
+        BeginDrawing();
+
+        ClearBackground(BLACK);
+        DrawTexture(texture, 0, 0, WHITE);
+
+        EndDrawing();
+    }
+
+    UnloadTexture(texture);
+    CloseWindow();
+
+    return 0;
+}
