@@ -14,6 +14,7 @@
 #include "scene_utils/world.hpp"
 
 namespace cg {
+enum class ProjectionType { PERSPECTIVE, ORTHOGRAPHIC, OBLIQUE };
 class Eye {
   public:
     // Posição e orientação
@@ -26,11 +27,18 @@ class Eye {
     int height_res = 600;
 
     // Janela de projeção
-    double w_width = 2.0;
-    double w_height = 1.5;
+    double xmin = -100.0;
+    double xmax = 100.0;
+    double ymin = -75.0;
+    double ymax = 75.0;
 
     // Distância focal
-    double d = 1.0;
+    double d = 100.0;
+
+    // Projeção
+    ProjectionType projection = ProjectionType::PERSPECTIVE;
+    double oblique_angle = M_PI / 4.0;
+    double oblique_factor = 1.0;
 
     Eye() : eye(0, 0, 0), at(0, 0, -1), up(0, 1, 0) {}
 
@@ -57,19 +65,38 @@ class Eye {
         height_res = h;
     }
 
-    void setWindowSize(double w, double h) {
-        if (w <= 0.0 || h <= 0.0)
-            throw std::invalid_argument("Invalid camera window size");
+    void setWindow(double xmin, double xmax, double ymin, double ymax) {
+        if (xmin >= xmax || ymin >= ymax)
+            throw std::invalid_argument("Invalid camera window");
 
-        w_width = w;
-        w_height = h;
+        this->xmin = xmin;
+        this->xmax = xmax;
+        this->ymin = ymin;
+        this->ymax = ymax;
     }
 
-    void setFocalDistance(double dist) {
-        if (dist <= 0.0)
+    void setFocalDistance(double d) {
+        if (d <= 0)
             throw std::invalid_argument("Invalid focal distance");
 
-        d = dist;
+        this->d = d;
+    }
+
+    void setProjection(ProjectionType type) {
+        projection = type;
+    }
+
+    void setOblique(double angle, double factor) {
+        oblique_angle = angle;
+        oblique_factor = factor;
+    }
+
+    double windowWidth() const {
+        return xmax - xmin;
+    }
+
+    double windowHeight() const {
+        return ymax - ymin;
     }
 
     // Coordenadas de mundo -> coordenadas de câmera
@@ -84,18 +111,58 @@ class Eye {
 
     // Gera o raio de um pixel em coordenadas de câmera
     Ray3D generateRay(int i, int j) const {
-        double dx = w_width / width_res;
-        double dy = w_height / height_res;
+        double dx = (xmax - xmin) / width_res;
+        double dy = (ymax - ymin) / height_res;
 
-        double x = -w_width / 2.0 + dx * (j + 0.5);
-        double y = w_height / 2.0 - dy * (i + 0.5);
+        double x = xmin + dx * (j + 0.5);
+        double y = ymax - dy * (i + 0.5);
 
-        return Ray3D(Vec3(0, 0, 0), Vec3(x, y, -d).norm());
+        switch (projection) {
+        case ProjectionType::PERSPECTIVE:
+            return generatePerspectiveRay(x, y);
+
+        case ProjectionType::ORTHOGRAPHIC:
+            return generateOrthographicRay(x, y);
+
+        case ProjectionType::OBLIQUE:
+            return generateObliqueRay(x, y);
+        }
+
+        throw std::invalid_argument("Invalid projection type");
+    }
+
+    std::shared_ptr<Shape> pick(int i, int j, const World& world) const {
+        Mat4 view = fromWorldMatrix();
+        World camera_world = transformWorld(world, view);
+
+        Ray3D ray = generateRay(i, j);
+
+        double closest_so_far = std::numeric_limits<double>::infinity();
+        int closest_index = -1;
+
+        const auto& objects = camera_world.getObjects();
+
+        for (int index = 0; index < objects.size(); ++index) {
+            Interseption intersection;
+
+            if (objects[index]->intercepts(ray, intersection) && intersection.t > 0.0 &&
+                intersection.t < closest_so_far) {
+
+                closest_so_far = intersection.t;
+                closest_index = index;
+            }
+        }
+
+        if (closest_index == -1)
+            return nullptr;
+
+        return world.getObjects()[closest_index];
     }
 
     // Gera o frame completo da cena
     std::vector<std::vector<SurfaceProperties>> renderFrame(const World& world) const {
-        if (width_res <= 0 || height_res <= 0 || w_width <= 0.0 || w_height <= 0.0 || d <= 0.0) {
+        if (width_res <= 0 || height_res <= 0 || windowWidth() <= 0.0 || windowHeight() <= 0.0 ||
+            d <= 0.0) {
             throw std::invalid_argument("Invalid camera parameters");
         }
 
@@ -236,6 +303,23 @@ class Eye {
         }
 
         return result;
+    }
+    // Gera raio para projeção perspectiva
+    Ray3D generatePerspectiveRay(double x, double y) const {
+        return Ray3D(Vec3{0, 0, 0}, Vec3{x, y, -d}.norm());
+    }
+
+    // Gera raio para projeção ortográfica
+    Ray3D generateOrthographicRay(double x, double y) const {
+        return Ray3D(Vec3{x, y, -d}, Vec3{0, 0, -1});
+    }
+
+    // Gera raio para projeção oblíqua
+    Ray3D generateObliqueRay(double x, double y) const {
+        Vec3 direction{oblique_factor * std::cos(oblique_angle),
+                       oblique_factor * std::sin(oblique_angle), -1};
+
+        return Ray3D(Vec3{x, y, -d}, direction.norm());
     }
 };
 } // namespace cg
