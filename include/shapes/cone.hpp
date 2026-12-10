@@ -117,7 +117,7 @@ class Cone : public Shape {
         is_base = b;
     }
 
-    void setColor(SurfaceProperties c) {
+    void setColor(Color c) {
         this->color = c;
     }
 

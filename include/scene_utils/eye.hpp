@@ -10,8 +10,8 @@
 
 #include "general_utils/mat4.hpp"
 #include "general_utils/vec3.hpp"
+#include "scene_utils/color.hpp"
 #include "scene_utils/ray.hpp"
-#include "scene_utils/surface_properties.hpp"
 #include "scene_utils/world.hpp"
 
 namespace cg {
@@ -161,7 +161,7 @@ class Eye {
     }
 
     // Gera o frame completo da cena
-    std::vector<std::vector<SurfaceProperties>> renderFrame(const World& world) const {
+    std::vector<std::vector<Color>> renderFrame(const World& world) const {
         if (width_res <= 0 || height_res <= 0 || windowWidth() <= 0.0 || windowHeight() <= 0.0 ||
             d <= 0.0) {
             throw std::invalid_argument("Invalid camera parameters");
@@ -176,8 +176,7 @@ class Eye {
         Mat4 view = fromWorldMatrix();
         World camera_world = transformWorld(world, view);
 
-        std::vector<std::vector<SurfaceProperties>> frame(
-            height_res, std::vector<SurfaceProperties>(width_res));
+        std::vector<std::vector<Color>> frame(height_res, std::vector<Color>(width_res));
 
         unsigned int num_threads = std::thread::hardware_concurrency();
 
@@ -217,7 +216,7 @@ class Eye {
     }
 
   private:
-    // Calcula a iluminação Phong
+    //  Calcula a iluminação Phong
     Vec3 pixelColor(const World& world, const std::shared_ptr<Shape>& shape, const Vec3& dir,
                     const Interseption& intersection) const {
         Vec3 e_ret = world.getAmbientLight().cross_at(shape->color.k_amb);
@@ -280,7 +279,7 @@ class Eye {
     }
 
     // Calcula a cor de um raio
-    SurfaceProperties traceRay(Ray3D ray, const World& world) const {
+    Color traceRay(Ray3D ray, const World& world) const {
         double closest_so_far = std::numeric_limits<double>::infinity();
 
         std::shared_ptr<Shape> hit_object = nullptr;
@@ -304,7 +303,7 @@ class Eye {
             color = pixelColor(world, hit_object, ray.direction, closest_intersection);
         }
 
-        SurfaceProperties result;
+        Color result;
         result.k_dif = color;
 
         return result;

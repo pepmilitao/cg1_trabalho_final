@@ -24,7 +24,7 @@ class Sphere : public Shape {
     }
 
     // Setter para a cor herdada da classe Shape
-    void setColor(SurfaceProperties c) {
+    void setColor(Color c) {
         this->color = c;
     }
 

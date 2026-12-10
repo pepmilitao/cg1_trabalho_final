@@ -10,85 +10,65 @@
 namespace cg {
 class Cilinder : public Shape {
   private:
-    double radius;
-    Vec3 center_base;
-    Vec3 direction;
-    Vec3 center_top;
-    double height;
-    bool is_base;
-    bool is_top;
+    double radius = 0.0;
+    Vec3 center_base{};
+    Vec3 direction{0, 1, 0};
+    Vec3 center_top{};
+    double height = 0.0;
+    bool is_base = false;
+    bool is_top = false;
     bool cilindric_surface(Ray3D& ray, Interseption& interseption) {
         Vec3 s = ray.origin - center_base;
+
         Vec3 v = s - s.projection_normalized(direction);
         Vec3 w = ray.direction - ray.direction.projection_normalized(direction);
+
         double a = w.dot(w);
-        double b = v.dot(w) * 2.0;
+        double b = 2.0 * v.dot(w);
         double c = v.dot(v) - radius * radius;
 
-        double delta = b * b - 4 * a * c;
+        if (a < 1e-12)
+            return false;
+
+        double delta = b * b - 4.0 * a * c;
+
         if (delta < 0.0)
             return false;
-        double sqrt_delta = sqrt(delta);
+
+        double sqrt_delta = std::sqrt(delta);
+
         double t1 = (-b - sqrt_delta) / (2.0 * a);
         double t2 = (-b + sqrt_delta) / (2.0 * a);
 
-        bool t1_possible = true;
-        bool t2_possible = true;
-        bool p1_in_surface = false;
-        bool p2_in_surface = false;
+        double closest = INFINITY;
+        Vec3 closest_point;
 
-        if (t1 < 0)
-            t1_possible = false;
-        if (t2 < 0)
-            t2_possible = false;
+        for (double t : {t1, t2}) {
+            if (t <= 1e-9)
+                continue;
 
-        if (!t1_possible and !t2_possible)
+            Vec3 point = ray.at(t);
+
+            double height_point = (point - center_base).dot(direction);
+
+            if (height_point < 0.0 || height_point > height)
+                continue;
+
+            if (t < closest) {
+                closest = t;
+                closest_point = point;
+            }
+        }
+
+        if (!std::isfinite(closest))
             return false;
 
-        Vec3 p1(0, 0, 0);
-        Vec3 p2(0, 0, 0);
-        if (t1_possible) {
-            p1 = ray.at(t1);
-            Vec3 projection = (p1 - center_base).projection_normalized(direction);
-            double dir = projection.norm().dot(direction);
-            if (not(dir < -0.999 and dir > -1.001)) {
-                double height_p1 = (projection).mag();
-                p1_in_surface = height_p1 >= 0 and height_p1 <= height;
-            }
-        }
-        if (t2_possible) {
-            p2 = ray.at(t2);
-            Vec3 projection = (p2 - center_base).projection_normalized(direction);
-            double dir = projection.norm().dot(direction);
-            if (not(dir < -0.999 and dir > -1.001)) {
-                double height_p2 = (projection).mag();
-                p2_in_surface = height_p2 >= 0 and height_p2 <= height;
-            }
-        }
+        interseption.t = closest;
+        interseption.point = closest_point;
 
-        if (!p1_in_surface and !p2_in_surface)
-            return false;
-        if (p1_in_surface and p2_in_surface) {
-            double t = lowerNotNegative(t1, t2);
-            interseption.t = t;
-            if (t == t1) {
-                interseption.point = p1;
-            } else {
-                interseption.point = p2;
-            }
-            Vec3 sub = interseption.point - center_base;
-            interseption.normal = (sub - sub.projection_normalized(direction)).norm();
-        } else if (p1_in_surface) {
-            interseption.t = t1;
-            interseption.point = p1;
-            Vec3 sub = interseption.point - center_base;
-            interseption.normal = (sub - sub.projection_normalized(direction)).norm();
-        } else {
-            interseption.t = t2;
-            interseption.point = p2;
-            Vec3 sub = interseption.point - center_base;
-            interseption.normal = (sub - sub.projection_normalized(direction)).norm();
-        }
+        Vec3 sub = closest_point - center_base;
+        interseption.normal = (sub - sub.projection_normalized(direction)).norm();
+
         return true;
     }
     bool base(Ray3D& ray, Interseption& interseption) {
@@ -97,9 +77,11 @@ class Cilinder : public Shape {
         base_plane.setNormal(-direction);
         base_plane.setColor(color);
 
-        if (base_plane.intercepts(ray, interseption) and
-            (ray.at(interseption.t) - center_base).mag() <= radius)
+        if (base_plane.intercepts(ray, interseption) &&
+            (ray.at(interseption.t) - center_base).mag() <= radius) {
+            interseption.normal = -direction;
             return true;
+        }
         return false;
     }
     bool top(Ray3D& ray, Interseption& interseption) {
@@ -110,6 +92,7 @@ class Cilinder : public Shape {
 
         if (top_plane.intercepts(ray, interseption) &&
             (ray.at(interseption.t) - center_top).mag() <= radius) {
+            interseption.normal = direction;
             return true;
         }
         return false;
@@ -125,7 +108,7 @@ class Cilinder : public Shape {
         center_base = cb;
     }
     void setDirection(const Vec3& d) {
-        direction = d;
+        direction = d.norm();
     }
     void setCenterTop(const Vec3& ct) {
         center_top = ct;
@@ -140,33 +123,30 @@ class Cilinder : public Shape {
         is_top = t;
     }
 
-    void setColor(SurfaceProperties c) {
+    void setColor(Color c) {
         this->color = c;
     }
 
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
-        Interseption int_sup;
-        Interseption int_bas;
-        Interseption int_top;
-        if (not cilindric_surface(ray, int_sup))
-            int_sup.t = INFINITY;
-        if (not is_base or not base(ray, int_bas))
-            int_bas.t = INFINITY;
-        if (not is_top or not top(ray, int_top))
-            int_top.t = INFINITY;
-        double t = lowerNotNegative(int_sup.t, lowerNotNegative(int_bas.t, int_top.t));
-        if (t == int_sup.t)
-            interseption = int_sup;
-        if (t == int_bas.t)
-            interseption = int_bas;
-        if (t == int_top.t)
-            interseption = int_top;
-        if (interseption.t == INFINITY)
-            return false;
-        return true;
-        // Check da superfície cilíndrica
+        Interseption candidate;
+        double closest = INFINITY;
 
-        // TODO: fazer bases também
+        if (cilindric_surface(ray, candidate) && candidate.t < closest) {
+            closest = candidate.t;
+            interseption = candidate;
+        }
+
+        if (is_base && base(ray, candidate) && candidate.t > 1e-9 && candidate.t < closest) {
+            closest = candidate.t;
+            interseption = candidate;
+        }
+
+        if (is_top && top(ray, candidate) && candidate.t > 1e-9 && candidate.t < closest) {
+            closest = candidate.t;
+            interseption = candidate;
+        }
+
+        return std::isfinite(closest);
     }
 
     std::shared_ptr<Shape> transformed(const Mat4& matrix) const override {

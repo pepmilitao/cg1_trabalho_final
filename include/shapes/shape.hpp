@@ -1,22 +1,22 @@
 #pragma once
 #include "general_utils/mat4.hpp"
+#include "scene_utils/color.hpp"
 #include "scene_utils/interseption.hpp"
 #include "scene_utils/ray.hpp"
-#include "scene_utils/surface_properties.hpp"
 #include <memory>
 
 namespace cg {
 class Shape {
   public:
-    SurfaceProperties color;
+    Color color;
 
     // Construtor padrão (sem argumentos) e construtor com cor
     Shape() = default;
-    Shape(SurfaceProperties color) : color(color) {}
+    Shape(Color color) : color(color) {}
     virtual ~Shape() = default;
 
     // Setter de cor herdado por todas as formas derivadas
-    void setColor(SurfaceProperties c) {
+    void setColor(Color c) {
         this->color = c;
     }
 

@@ -19,6 +19,10 @@ class Triangle : public Shape {
         Vec3 r2 = this->lm.vertices[face[2]] - this->lm.vertices[face[0]];
         Vec3 n = r1.cross(r2);
 
+        // Back-face culling
+        if (n.dot(ray.direction) >= 0)
+            return false;
+
         double area_triangulo = n.mag() * 0.5;
         n = n.norm();
 
@@ -55,12 +59,11 @@ class Triangle : public Shape {
     void setListMesh(const ListMesh& l) {
         lm = l;
     }
-    void setColor(SurfaceProperties c) {
+    void setColor(Color c) {
         this->color = c;
     }
 
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
-        // TODO: back face culling
         // TODO: iluminação interna
         Interseption closest;
         closest.t = INFINITY;

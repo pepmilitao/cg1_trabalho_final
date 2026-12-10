@@ -21,7 +21,7 @@ class Plane : public Shape {
         known_point = kp;
     }
 
-    void setColor(SurfaceProperties c) {
+    void setColor(Color c) {
         this->color = c;
     }
 
