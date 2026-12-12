@@ -23,4 +23,9 @@ target_include_directories(CG1 PRIVATE
     "${PROJECT_SOURCE_DIR}/include"
 )
 
+target_compile_options(CG1 PRIVATE
+    -O3
+    -march=native
+)
+
 target_link_libraries(CG1 PRIVATE raylib Threads::Threads)

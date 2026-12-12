@@ -49,21 +49,13 @@ class Cilinder : public Shape {
         Vec3 p2(0, 0, 0);
         if (t1_possible) {
             p1 = ray.at(t1);
-            Vec3 projection = (p1 - center_base).projection_normalized(direction);
-            double dir = projection.norm().dot(direction);
-            if (not(dir < -0.999 and dir > -1.001)) {
-                double height_p1 = (projection).mag();
-                p1_in_surface = height_p1 >= 0 and height_p1 <= height;
-            }
+            double height_p1 = (p1 - center_base).dot(direction);
+            p1_in_surface = height_p1 >= 0.0 && height_p1 <= height;
         }
         if (t2_possible) {
             p2 = ray.at(t2);
-            Vec3 projection = (p2 - center_base).projection_normalized(direction);
-            double dir = projection.norm().dot(direction);
-            if (not(dir < -0.999 and dir > -1.001)) {
-                double height_p2 = (projection).mag();
-                p2_in_surface = height_p2 >= 0 and height_p2 <= height;
-            }
+            double height_p2 = (p2 - center_base).dot(direction);
+            p2_in_surface = height_p2 >= 0.0 && height_p2 <= height;
         }
 
         if (!p1_in_surface and !p2_in_surface)
@@ -125,7 +117,7 @@ class Cilinder : public Shape {
         center_base = cb;
     }
     void setDirection(const Vec3& d) {
-        direction = d;
+        direction = d.norm();
     }
     void setCenterTop(const Vec3& ct) {
         center_top = ct;
