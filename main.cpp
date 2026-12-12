@@ -21,17 +21,21 @@
 
 int main() {
     // Câmera
-    cg::Vec3 eye{200, 200, 200};
+    cg::Vec3 eye{500, 100, 980};
     cg::Vec3 at{100, 100, 100};
     cg::Vec3 up{0, 1, 0};
 
     cg::Eye camera(eye, at, up);
     camera.setResolution(800, 600);
     camera.setProjection(cg::ProjectionType::PERSPECTIVE);
+    camera.setFocalDistance(200.0);
 
+    // Cenário
     cg::World world;
 
     // Materiais
+    cg::Vec3 k_brown{0.34, 0.18, 0.13};
+    cg::Vec3 k_dark_brown{0.07, 0.04, 0.03};
     cg::Vec3 k_red{0.8, 0.2, 0.2};
     cg::Vec3 k_green{0.2, 0.8, 0.2};
     cg::Vec3 k_blue{0.2, 0.2, 0.8};
@@ -39,46 +43,68 @@ int main() {
     cg::Vec3 k_black{0, 0, 0};
     cg::Vec3 k_purple{0.6, 0.1, 0.8};
 
-    // Plano X (YZ) - Vermelho
+    // Plano X (YZ) - Parede
     auto plane_x = std::make_shared<cg::Plane>();
     plane_x->setKnownPoint({0, 0, 0});
     plane_x->setNormal({1, 0, 0});
-    plane_x->setColor(cg::SurfaceProperties(k_red, k_black, k_red, 1.0));
+    plane_x->setColor(cg::SurfaceProperties(k_brown, k_white, k_brown, 10.0));
 
-    // Plano Y (XZ) - Verde
+    // Plano X (YZ) - Parede paralela
+    auto plane_x2 = std::make_shared<cg::Plane>();
+    plane_x2->setKnownPoint({1000, 0, 0});
+    plane_x2->setNormal({-1, 0, 0});
+    plane_x2->setColor(cg::SurfaceProperties(k_brown, k_white, k_brown, 10.0));
+
+    // Plano Y (XZ) - Chão
     auto plane_y = std::make_shared<cg::Plane>();
     plane_y->setKnownPoint({0, 0, 0});
     plane_y->setNormal({0, 1, 0});
-    plane_y->setColor(cg::SurfaceProperties(k_green, k_black, k_green, 1.0));
+    plane_y->setColor(cg::SurfaceProperties(k_dark_brown, k_black, k_dark_brown, 10.0));
 
-    // Plano Z (XY) - Azul
+    // Plano Y (XZ) - Teto
+    auto plane_y2 = std::make_shared<cg::Plane>();
+    plane_y2->setKnownPoint({0, 400, 0});
+    plane_y2->setNormal({0, -1, 0});
+    plane_y2->setColor(cg::SurfaceProperties(k_brown, k_white, k_brown, 10.0));
+
+    // Plano Z (XY) - Parede
     auto plane_z = std::make_shared<cg::Plane>();
     plane_z->setKnownPoint({0, 0, 0});
     plane_z->setNormal({0, 0, 1});
-    plane_z->setColor(cg::SurfaceProperties(k_blue, k_black, k_blue, 1.0));
+    plane_z->setColor(cg::SurfaceProperties(k_brown, k_white, k_brown, 10.0));
 
-    // Esfera
-    // auto sphere = std::make_shared<cg::Sphere>();
-    // sphere->setRadius(20.0);
-    // sphere->setCenter({100, 100, 100});
-    // sphere->setColor(cg::SurfaceProperties(k_white, k_white, k_white, 20.0));
+    // Plano Z (XY) - Parede paralela
+    auto plane_z2 = std::make_shared<cg::Plane>();
+    plane_z2->setKnownPoint({0, 0, 1000});
+    plane_z2->setNormal({0, 0, -1});
+    plane_z2->setColor(cg::SurfaceProperties(k_brown, k_white, k_brown, 10.0));
 
     // Caixa
-    auto box = std::make_shared<cg::Box>(80.0, 40.0, 60.0);
-    box->setColor(cg::SurfaceProperties(k_white, k_white, k_white, 20.0));
-    cg::Mat4 model = cg::Mat4::translation(100, 100, 100) * cg::Mat4::rotationY(M_PI / 4.0) *
-                     cg::Mat4::scale(2.0, 1.0, 1.0);
+    auto box = std::make_shared<cg::Box>(100.0, 200.0, 40.0);
+    box->setColor(cg::SurfaceProperties(k_red, k_white, k_red, 20.0));
+    cg::Mat4 model = cg::Mat4::translation(100, 100, 100) * cg::Mat4::rotationY(M_PI / 4.0);
     auto transformed_box = box->transformed(model);
+    model = cg::Mat4::translation(100, 0, 50);
+    auto transformed_box2 = transformed_box->transformed(model);
+    auto transformed_box3 = transformed_box2->transformed(model);
+    auto transformed_box4 = transformed_box3->transformed(model);
+    auto transformed_box5 = transformed_box4->transformed(model);
 
     // Luz
-    auto light = std::make_shared<cg::Light>(cg::Vec3{300, 400, 300}, cg::Vec3{0.8, 0.8, 0.8});
+    auto light = std::make_shared<cg::Light>(cg::Vec3{500, 190, 500}, cg::Vec3{0.8, 0.8, 0.8});
 
     // Montagem do mundo
     world.addObject(plane_x);
+    world.addObject(plane_x2);
     world.addObject(plane_y);
+    world.addObject(plane_y2);
     world.addObject(plane_z);
-    // world.addObject(sphere);
+    world.addObject(plane_z2);
     world.addObject(transformed_box);
+    world.addObject(transformed_box2);
+    world.addObject(transformed_box3);
+    world.addObject(transformed_box4);
+    world.addObject(transformed_box5);
 
     world.addLight(light);
     world.setAmbientLight({0.3, 0.3, 0.3});
