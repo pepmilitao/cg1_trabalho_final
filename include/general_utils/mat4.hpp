@@ -7,10 +7,9 @@
 
 namespace cg {
 class Mat4 {
-  private:
+  public:
     std::array<double, 16> m;
 
-  public:
     // Construtor: matriz identidade
     Mat4() : m{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1} {}
 

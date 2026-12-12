@@ -45,61 +45,6 @@ class Eye {
 
     Eye(Vec3 eye, Vec3 at, Vec3 up) : eye(eye), at(at), up(up) {}
 
-    // Setters
-    void setEye(const Vec3& p) {
-        eye = p;
-    }
-
-    void setAt(const Vec3& a) {
-        at = a;
-    }
-
-    void setUp(const Vec3& u) {
-        up = u;
-    }
-
-    void setResolution(int w, int h) {
-        if (w <= 0 || h <= 0)
-            throw std::invalid_argument("Invalid camera resolution");
-
-        width_res = w;
-        height_res = h;
-    }
-
-    void setWindow(double xmin, double xmax, double ymin, double ymax) {
-        if (xmin >= xmax || ymin >= ymax)
-            throw std::invalid_argument("Invalid camera window");
-
-        this->xmin = xmin;
-        this->xmax = xmax;
-        this->ymin = ymin;
-        this->ymax = ymax;
-    }
-
-    void setFocalDistance(double d) {
-        if (d <= 0)
-            throw std::invalid_argument("Invalid focal distance");
-
-        this->d = d;
-    }
-
-    void setProjection(ProjectionType type) {
-        projection = type;
-    }
-
-    void setOblique(double angle, double factor) {
-        oblique_angle = angle;
-        oblique_factor = factor;
-    }
-
-    double windowWidth() const {
-        return xmax - xmin;
-    }
-
-    double windowHeight() const {
-        return ymax - ymin;
-    }
-
     // Coordenadas de mundo -> coordenadas de câmera
     Mat4 fromWorldMatrix() const {
         Vec3 k = (eye - at).norm();
@@ -161,9 +106,8 @@ class Eye {
     }
 
     // Gera o frame completo da cena
-    std::vector<std::vector<SurfaceProperties>> renderFrame(const World& world) const {
-        if (width_res <= 0 || height_res <= 0 || windowWidth() <= 0.0 || windowHeight() <= 0.0 ||
-            d <= 0.0) {
+    void renderFrame(const World& world, std::vector<SurfaceProperties>& frame) const {
+        if (width_res <= 0 || height_res <= 0 || xmax <= xmin || ymax <= ymin || d <= 0.0) {
             throw std::invalid_argument("Invalid camera parameters");
         }
 
@@ -173,11 +117,13 @@ class Eye {
             throw std::invalid_argument("Invalid camera orientation");
         }
 
+        const std::size_t frame_size = static_cast<std::size_t>(width_res) * height_res;
+
+        if (frame.size() != frame_size)
+            throw std::invalid_argument("Invalid frame size");
+
         Mat4 view = fromWorldMatrix();
         World camera_world = transformWorld(world, view);
-
-        std::vector<std::vector<SurfaceProperties>> frame(
-            height_res, std::vector<SurfaceProperties>(width_res));
 
         unsigned int num_threads = std::thread::hardware_concurrency();
 
@@ -187,6 +133,7 @@ class Eye {
         num_threads = std::min(num_threads, static_cast<unsigned int>(height_res));
 
         std::vector<std::thread> threads;
+        threads.reserve(num_threads);
 
         int rows_per_thread = height_res / num_threads;
         int remaining_rows = height_res % num_threads;
@@ -201,7 +148,9 @@ class Eye {
                 for (int i = start; i < end; ++i) {
                     for (int j = 0; j < width_res; ++j) {
                         Ray3D ray = generateRay(i, j);
-                        frame[i][j] = traceRay(ray, camera_world);
+
+                        frame[static_cast<std::size_t>(i) * width_res + j] =
+                            traceRay(ray, camera_world);
                     }
                 }
             });
@@ -209,14 +158,10 @@ class Eye {
             start = end;
         }
 
-        for (auto& thread : threads) {
+        for (auto& thread : threads)
             thread.join();
-        }
-
-        return frame;
     }
 
-  private:
     // Calcula a iluminação Phong
     Vec3 pixelColor(const World& world, const std::shared_ptr<Shape>& shape, const Vec3& dir,
                     const Interseption& intersection) const {

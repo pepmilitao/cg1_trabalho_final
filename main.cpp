@@ -90,15 +90,24 @@ void addChair(cg::World& world, const cg::Vec3& position) {
 }
 
 int main() {
+    SetTraceLogLevel(TraceLogLevel::LOG_NONE);
     // Câmera
-    cg::Vec3 eye{500, 200, 980};
-    cg::Vec3 at{500, 0, 0};
-    cg::Vec3 up{0, 1, 0};
+    cg::Eye camera;
 
-    cg::Eye camera(eye, at, up);
-    camera.setResolution(800, 600);
-    camera.setProjection(cg::ProjectionType::PERSPECTIVE);
-    camera.setFocalDistance(100.0);
+    camera.eye = {500, 200, 980};
+    camera.at = {500, 0, 0};
+    camera.up = {0, 1, 0};
+
+    camera.width_res = 800;
+    camera.height_res = 600;
+
+    camera.xmin = -100;
+    camera.xmax = 100;
+    camera.ymin = -75;
+    camera.ymax = 75;
+
+    camera.d = 100;
+    camera.projection = cg::ProjectionType::PERSPECTIVE;
 
     // Cenário
     cg::World world;
@@ -239,15 +248,17 @@ int main() {
     }
 
     // Renderização
+    std::vector<cg::SurfaceProperties> frame(static_cast<std::size_t>(camera.width_res) *
+                                             camera.height_res);
     auto start = std::chrono::high_resolution_clock::now();
-    std::vector<std::vector<cg::SurfaceProperties>> frame = camera.renderFrame(world);
+    camera.renderFrame(world, frame);
     auto end = std::chrono::high_resolution_clock::now();
     double elapsed = std::chrono::duration<double, std::milli>(end - start).count();
     std::cout << "Render time: " << elapsed << " ms | "
               << "FPS estimado: " << 1000.0 / elapsed << '\n';
 
     // Conversão para RGBA
-    std::vector<::Color> pixels(camera.width_res * camera.height_res);
+    std::vector<::Color> pixels(static_cast<std::size_t>(camera.width_res) * camera.height_res);
 
     auto toByte = [](double value) -> unsigned char {
         return static_cast<unsigned char>(std::lround(std::clamp(value, 0.0, 1.0) * 255.0));
@@ -255,10 +266,10 @@ int main() {
 
     for (int i = 0; i < camera.height_res; ++i) {
         for (int j = 0; j < camera.width_res; ++j) {
-            cg::Vec3 color = frame[i][j].k_dif;
+            const auto& color = frame[static_cast<std::size_t>(i) * camera.width_res + j].k_dif;
 
-            pixels[i * camera.width_res + j] = {toByte(color.x), toByte(color.y), toByte(color.z),
-                                                255};
+            pixels[static_cast<std::size_t>(i) * camera.width_res + j] = {
+                toByte(color.x), toByte(color.y), toByte(color.z), 255};
         }
     }
 
@@ -294,15 +305,16 @@ int main() {
                     selected->setColor(cg::SurfaceProperties(k_purple, k_black, k_purple, 1.0));
 
                     // Renderiza novamente a cena
-                    frame = camera.renderFrame(world);
+                    camera.renderFrame(world, frame);
 
                     // Atualiza os pixels
                     for (int y = 0; y < camera.height_res; ++y) {
                         for (int x = 0; x < camera.width_res; ++x) {
-                            cg::Vec3 color = frame[y][x].k_dif;
+                            const auto& color =
+                                frame[static_cast<std::size_t>(y) * camera.width_res + x].k_dif;
 
-                            pixels[y * camera.width_res + x] = {toByte(color.x), toByte(color.y),
-                                                                toByte(color.z), 255};
+                            pixels[static_cast<std::size_t>(y) * camera.width_res + x] = {
+                                toByte(color.x), toByte(color.y), toByte(color.z), 255};
                         }
                     }
 

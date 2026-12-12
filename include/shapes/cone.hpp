@@ -9,7 +9,7 @@
 
 namespace cg {
 class Cone : public Shape {
-  private:
+  public:
     double radius;
     Vec3 center_base;
     Vec3 direction;
@@ -95,7 +95,6 @@ class Cone : public Shape {
         return false;
     }
 
-  public:
     Cone() = default;
 
     void setRadius(double r) {

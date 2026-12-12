@@ -7,12 +7,11 @@
 
 namespace cg {
 class World {
-  private:
+  public:
     std::vector<std::shared_ptr<Shape>> objects;
     std::vector<std::shared_ptr<Light>> lights;
     Vec3 ambient_light;
 
-  public:
     World() = default;
 
     void addObject(std::shared_ptr<Shape> shape) {

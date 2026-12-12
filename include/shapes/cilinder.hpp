@@ -9,7 +9,7 @@
 
 namespace cg {
 class Cilinder : public Shape {
-  private:
+  public:
     double radius;
     Vec3 center_base;
     Vec3 direction;
@@ -107,7 +107,6 @@ class Cilinder : public Shape {
         return false;
     }
 
-  public:
     Cilinder() = default;
 
     void setRadius(double r) {

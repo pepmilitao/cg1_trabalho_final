@@ -10,7 +10,7 @@
 
 namespace cg {
 class Triangle : public Shape {
-  private:
+  public:
     ListMesh lm;
     bool intercepts_triangle(Ray3D& ray, Interseption& interseption, std::vector<int> face) {
         // Parte 1: intersecção com plano do triângulo
@@ -18,6 +18,9 @@ class Triangle : public Shape {
         Vec3 r1 = this->lm.vertices[face[1]] - this->lm.vertices[face[0]];
         Vec3 r2 = this->lm.vertices[face[2]] - this->lm.vertices[face[0]];
         Vec3 n = r1.cross(r2);
+
+        if (n.dot(ray.direction) > 0)
+            return false;
 
         double area_triangulo = n.mag() * 0.5;
         n = n.norm();
@@ -49,7 +52,6 @@ class Triangle : public Shape {
         return false;
     }
 
-  public:
     Triangle() = default;
 
     void setListMesh(const ListMesh& l) {

@@ -15,13 +15,5 @@ class Light {
 
     // Construtor completo (posição e intensidade)
     Light(const Vec3& position, const Vec3& intensity) : position(position), intensity(intensity) {}
-
-    // Setters inline
-    void setPosition(const Vec3& p) {
-        position = p;
-    }
-    void setIntensity(const Vec3& i) {
-        intensity = i;
-    }
 };
 } // namespace cg

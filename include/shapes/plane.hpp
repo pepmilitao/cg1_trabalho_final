@@ -7,11 +7,10 @@
 
 namespace cg {
 class Plane : public Shape {
-  private:
+  public:
     Vec3 normal;
     Vec3 known_point;
 
-  public:
     Plane() = default;
 
     void setNormal(const Vec3& n) {
