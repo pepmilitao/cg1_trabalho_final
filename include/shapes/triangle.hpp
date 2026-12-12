@@ -55,9 +55,6 @@ class Triangle : public Shape {
     void setListMesh(const ListMesh& l) {
         lm = l;
     }
-    void setColor(SurfaceProperties c) {
-        this->color = c;
-    }
 
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
         // TODO: back face culling

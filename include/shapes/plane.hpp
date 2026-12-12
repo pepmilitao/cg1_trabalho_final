@@ -21,10 +21,6 @@ class Plane : public Shape {
         known_point = kp;
     }
 
-    void setColor(SurfaceProperties c) {
-        this->color = c;
-    }
-
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
         double top = (known_point - ray.origin).dot(normal);
         double bottom = ray.direction.dot(normal);

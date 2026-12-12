@@ -23,11 +23,6 @@ class Sphere : public Shape {
         center = c;
     }
 
-    // Setter para a cor herdada da classe Shape
-    void setColor(SurfaceProperties c) {
-        this->color = c;
-    }
-
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
         Vec3 diff = ray.origin - center;
         double a = ray.direction.dot(ray.direction);

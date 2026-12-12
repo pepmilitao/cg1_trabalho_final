@@ -140,10 +140,6 @@ class Cilinder : public Shape {
         is_top = t;
     }
 
-    void setColor(SurfaceProperties c) {
-        this->color = c;
-    }
-
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
         Interseption int_sup;
         Interseption int_bas;
