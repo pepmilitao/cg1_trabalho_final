@@ -54,7 +54,7 @@ class Dinner {
         plano_xy->setKnownPoint({0, 0, 0});
         plano_xy->setColor(
             SurfaceProperties({0.8, 0.2, 0.2}, {0.5, 0.5, 0.5}, {0.4, 0.1, 0.1}, 10));
-        world.addObject(plano_xy);
+        // world.addObject(plano_xy);
 
         // Plano YZ (normal ao eixo X)
         auto plano_yz = std::make_shared<Plane>();
@@ -62,7 +62,7 @@ class Dinner {
         plano_yz->setKnownPoint({0, 0, 0});
         plano_yz->setColor(
             SurfaceProperties({0.2, 0.2, 0.8}, {0.5, 0.5, 0.5}, {0.1, 0.1, 0.4}, 10));
-        world.addObject(plano_yz);
+        // world.addObject(plano_yz);
 
         // Mesa
         SurfaceProperties madeira({0.6, 0.3, 0.1}, {0.5, 0.5, 0.5}, {0.3, 0.15, 0.05}, 20);
@@ -176,7 +176,8 @@ class Dinner {
         addCard(world, {centro.x + 14, 76.2, centro.z}, 5.7, 8.9, card_material2);
 
         // Luz
-        auto light = std::make_shared<Light>(Vec3{100, 250, 100}, Vec3{0.8, 0.8, 0.8});
+        auto light = std::make_shared<Light>(Vec3{300, 250, 100}, Vec3{0.8, 0.8, 0.8});
+        light->type = LightType::POINT;
 
         world.addLight(light);
         world.setAmbientLight({0.15, 0.15, 0.15});

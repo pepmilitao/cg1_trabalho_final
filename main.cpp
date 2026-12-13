@@ -23,7 +23,7 @@ int main() {
     // Câmera
     cg::Eye camera;
 
-    camera.eye = {200, 200, 200};
+    camera.eye = {220, 200, 200};
     camera.at = {70, 70, 70};
     camera.up = {0, 1, 0};
 

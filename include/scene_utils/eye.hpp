@@ -10,6 +10,7 @@
 
 #include "general_utils/mat4.hpp"
 #include "general_utils/vec3.hpp"
+#include "scene_utils/light.hpp"
 #include "scene_utils/ray.hpp"
 #include "scene_utils/surface_properties.hpp"
 #include "scene_utils/world.hpp"
@@ -171,15 +172,35 @@ class Eye {
         Vec3 v = (-1.0 * dir).norm();
 
         for (const std::shared_ptr<Light>& light : world.getLights()) {
-            Vec3 l = light->position - intersection.point;
+            Vec3 l;
 
-            if (l.mag() < 1e-12)
-                continue;
+            if (light->type == LightType::DIRECT) {
+                l = -1.0 * light->direction.norm();
+            } else {
+                l = light->position - intersection.point;
+
+                if (l.mag() < 1e-12)
+                    continue;
+            }
+
+            // Spotlight
+            if (light->type == LightType::SPOT) {
+                Vec3 light_to_point = (-1.0 * l).norm();
+                Vec3 direction = light->direction.norm();
+
+                double theta = light_to_point.dot(direction);
+
+                if (theta < cos(light->angle))
+                    continue;
+            }
 
             // Verifica se existe sombra
-            Ray3D light_ray(intersection.point, l);
 
             bool isShadow = false;
+
+            constexpr double epsilon = 1e-5;
+            Vec3 shadow_origin = intersection.point + n * epsilon;
+            Ray3D light_ray(shadow_origin, l);
 
             for (const std::shared_ptr<Shape>& object : world.getObjects()) {
                 if (object == shape)
@@ -187,11 +208,13 @@ class Eye {
 
                 Interseption shadow_intersection;
 
-                if (object->intercepts(light_ray, shadow_intersection)) {
-                    if (shadow_intersection.t > 1e-8 && shadow_intersection.t < 1.0) {
-                        isShadow = true;
-                        break;
-                    }
+                if (!object->intercepts(light_ray, shadow_intersection))
+                    continue;
+
+                if (shadow_intersection.t > 1e-8 &&
+                    (light->type == LightType::DIRECT || shadow_intersection.t < 1.0)) {
+                    isShadow = true;
+                    break;
                 }
             }
 
@@ -271,6 +294,7 @@ class Eye {
             auto transformed_light = std::make_shared<Light>(*light);
 
             transformed_light->position = matrix.transform(light->position, 1.0);
+            transformed_light->direction = matrix.transform(light->direction, 0.0).norm();
 
             result.addLight(transformed_light);
         }
