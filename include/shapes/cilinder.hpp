@@ -84,29 +84,44 @@ class Cilinder : public Shape {
         return true;
     }
     bool base(Ray3D& ray, Interseption& interseption) {
+        Vec3 dir = direction.norm();
+
         Plane base_plane;
         base_plane.setKnownPoint(center_base);
-        base_plane.setNormal(-direction);
+        base_plane.setNormal(-dir);
         base_plane.setColor(color);
 
-        if (base_plane.intercepts(ray, interseption) and
-            (ray.at(interseption.t) - center_base).mag() <= radius)
-            return true;
-        return false;
+        if (!base_plane.intercepts(ray, interseption))
+            return false;
+
+        Vec3 diff = ray.at(interseption.t) - center_base;
+        Vec3 radial = diff - dir * diff.dot(dir);
+
+        if (radial.dot(radial) > radius * radius)
+            return false;
+
+        return true;
     }
+
     bool top(Ray3D& ray, Interseption& interseption) {
+        Vec3 dir = direction.norm();
+
         Plane top_plane;
         top_plane.setKnownPoint(center_top);
-        top_plane.setNormal(direction);
+        top_plane.setNormal(dir);
         top_plane.setColor(color);
 
-        if (top_plane.intercepts(ray, interseption) &&
-            (ray.at(interseption.t) - center_top).mag() <= radius) {
-            return true;
-        }
-        return false;
-    }
+        if (!top_plane.intercepts(ray, interseption))
+            return false;
 
+        Vec3 diff = ray.at(interseption.t) - center_top;
+        Vec3 radial = diff - dir * diff.dot(dir);
+
+        if (radial.dot(radial) > radius * radius)
+            return false;
+
+        return true;
+    }
     Cilinder() = default;
 
     void setRadius(double r) {
@@ -135,25 +150,37 @@ class Cilinder : public Shape {
         Interseption int_sup;
         Interseption int_bas;
         Interseption int_top;
-        if (not cilindric_surface(ray, int_sup))
+
+        int_sup.t = INFINITY;
+        int_bas.t = INFINITY;
+        int_top.t = INFINITY;
+
+        // Superfície cilíndrica
+        if (!cilindric_surface(ray, int_sup))
             int_sup.t = INFINITY;
-        if (not is_base or not base(ray, int_bas))
+
+        // Base inferior
+        if (!is_base || !base(ray, int_bas))
             int_bas.t = INFINITY;
-        if (not is_top or not top(ray, int_top))
+
+        // Base superior
+        if (!is_top || !top(ray, int_top))
             int_top.t = INFINITY;
+
+        // Seleciona a interseção válida mais próxima
         double t = lowerNotNegative(int_sup.t, lowerNotNegative(int_bas.t, int_top.t));
+
+        if (t == INFINITY)
+            return false;
+
         if (t == int_sup.t)
             interseption = int_sup;
-        if (t == int_bas.t)
+        else if (t == int_bas.t)
             interseption = int_bas;
-        if (t == int_top.t)
+        else
             interseption = int_top;
-        if (interseption.t == INFINITY)
-            return false;
-        return true;
-        // Check da superfície cilíndrica
 
-        // TODO: fazer bases também
+        return true;
     }
 
     std::shared_ptr<Shape> transformed(const Mat4& matrix) const override {

@@ -1,4 +1,5 @@
 #include "scenes/biblioteca.hpp"
+#include "scenes/dinner.hpp"
 #define RAYGUI_IMPLEMENTATION
 #include <raygui.h>
 
@@ -22,13 +23,13 @@ int main() {
     // Câmera
     cg::Eye camera;
 
-    camera.eye = {500, 200, 980};
-    camera.at = {500, 0, 0};
+    camera.eye = {200, 200, 200};
+    camera.at = {70, 70, 70};
     camera.up = {0, 1, 0};
 
     // Cenário
     cg::World world;
-    cg::SphereScene scene(world);
+    cg::Dinner scene(world);
 
     // Buffers
     const std::size_t frame_size = static_cast<std::size_t>(camera.width_res) * camera.height_res;
