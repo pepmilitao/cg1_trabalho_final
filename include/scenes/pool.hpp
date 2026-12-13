@@ -1,5 +1,6 @@
 #pragma once
 
+#include "general_utils/mat4.hpp"
 #include "general_utils/vec3.hpp"
 
 #include "scene_utils/light.hpp"
@@ -8,8 +9,11 @@
 
 #include "shapes/box.hpp"
 #include "shapes/cilinder.hpp"
+#include "shapes/cone.hpp"
+#include "shapes/group.hpp"
 #include "shapes/sphere.hpp"
 
+#include <array>
 #include <memory>
 
 namespace cg {
@@ -63,11 +67,27 @@ class Pool {
 
         SurfaceProperties felt({0.02, 0.65, 0.12}, {0.3, 0.4, 0.3}, {0.01, 0.25, 0.03}, 15.0);
 
-        SurfaceProperties black({0.015, 0.015, 0.025}, {0.0, 0.0, 0.0}, {0.01, 0.01, 0.02}, 20.0);
+        SurfaceProperties hole({0.015, 0.015, 0.025}, {0.0, 0.0, 0.0}, {0.01, 0.01, 0.02}, 20.0);
 
         SurfaceProperties floor_material({0.35, 0.40, 0.55}, {0.4, 0.4, 0.5}, {0.12, 0.14, 0.22},
                                          10.0);
 
+        SurfaceProperties glass_material({0.7, 0.85, 0.9}, {0.9, 0.9, 0.9}, {0.5, 0.6, 0.65}, 50.0);
+
+        SurfaceProperties chalk_material({0.05, 0.15, 0.8}, {0.4, 0.4, 0.4}, {0.02, 0.05, 0.2}, 40);
+
+        // Bolas de sinuca
+        std::array<SurfaceProperties, 9> bolas = {
+            SurfaceProperties({0.95, 0.75, 0.02}, {0.9, 0.85, 0.6}, {0.35, 0.25, 0.01}, 80.0),
+            SurfaceProperties({0.04, 0.15, 0.75}, {0.7, 0.75, 0.95}, {0.01, 0.03, 0.30}, 80.0),
+            SurfaceProperties({0.80, 0.025, 0.035}, {0.9, 0.7, 0.7}, {0.30, 0.01, 0.01}, 80.0),
+            SurfaceProperties({0.35, 0.04, 0.55}, {0.8, 0.7, 0.9}, {0.12, 0.01, 0.20}, 80.0),
+            SurfaceProperties({0.95, 0.30, 0.015}, {0.9, 0.75, 0.55}, {0.30, 0.08, 0.005}, 80.0),
+            SurfaceProperties({0.02, 0.45, 0.12}, {0.7, 0.85, 0.7}, {0.005, 0.15, 0.02}, 80.0),
+            SurfaceProperties({0.30, 0.09, 0.025}, {0.7, 0.55, 0.4}, {0.10, 0.025, 0.005}, 80.0),
+            SurfaceProperties({0.015, 0.015, 0.02}, {0.65, 0.65, 0.7}, {0.005, 0.005, 0.01}, 80.0),
+            SurfaceProperties({0.95, 0.95, 0.90}, {0.9, 0.9, 0.9}, {0.35, 0.35, 0.32}, 80.0),
+        };
         // Chão (plano XZ)
         auto floor = std::make_shared<Plane>();
         floor->setNormal({0, 1, 0});
@@ -110,7 +130,7 @@ class Pool {
                 auto pocket = std::make_shared<Sphere>();
                 pocket->setRadius(pocket_radius);
                 pocket->setCenter(center + Vec3{x, pocket_y, z});
-                pocket->setColor(black);
+                pocket->setColor(hole);
                 world.addObject(pocket);
             }
         }
@@ -119,8 +139,6 @@ class Pool {
         const double ball_radius = 2.85;
         const double ball_spacing = 0.1;
         const double ball_diameter = 2.0 * ball_radius + ball_spacing;
-        SurfaceProperties ball_material({0.85, 0.015, 0.02}, {0.9, 0.9, 0.9}, {0.35, 0.005, 0.005},
-                                        80.0);
 
         const double start_x = center.x + width / 2.0 - 50.0;
         const double start_z = center.z;
@@ -140,18 +158,103 @@ class Pool {
 
                 ball->setCenter({x, height + ball_radius, z});
 
-                ball->setColor(ball_material);
+                ball->setColor(bolas[(row + col) % 8]);
                 world.addObject(ball);
             }
         }
+
         // Bola branca
         auto ball = std::make_shared<Sphere>();
         ball->setRadius(ball_radius);
         ball->setCenter({center.x - width / 2.0 + 50.0, height + ball_radius, center.z});
-        ball->setColor(ball_material);
+        ball->setColor(bolas[8]);
         world.addObject(ball);
 
-        // Luz
+        // Taco de sinuca
+        auto taco = std::make_shared<Cilinder>();
+
+        const double taco_length = 145.0;
+        const double taco_radius = 1.0;
+        const double angle = 10.0 * M_PI / 180.0;
+
+        Vec3 direction{-1, sin(angle), 0};
+
+        Vec3 base{center.x - width / 2.0 + 40.0, height + ball_radius, center.z};
+
+        taco->setRadius(taco_radius);
+        taco->setHeight(taco_length);
+        taco->setDirection(direction.norm());
+
+        taco->setCenterBase(base);
+        taco->setCenterTop(base + direction.norm() * taco_length);
+
+        taco->setIsBase(true);
+        taco->setIsTop(true);
+        taco->setColor(wood);
+
+        world.addObject(taco);
+
+        //// Taça ////
+
+        auto glass = std::make_shared<Group>();
+        glass->setColor(glass_material);
+
+        // Posição sobre a borda direita da mesa
+        Vec3 glass_position{center.x, height + frame_height / 2.0,
+                            center.z - depth / 2.0 - border / 2.0};
+
+        // Base
+        auto glass_base = std::make_shared<Cilinder>();
+        glass_base->setCenterBase(glass_position);
+        glass_base->setCenterTop(glass_position + Vec3{0, 1.5, 0});
+        glass_base->setRadius(4);
+        glass_base->setHeight(1.5);
+        glass_base->setDirection({0, 1, 0});
+        glass_base->setIsBase(true);
+        glass_base->setIsTop(true);
+        glass_base->setColor(glass_material);
+
+        glass->addObject(glass_base);
+
+        // Haste
+        auto glass_stem = std::make_shared<Cilinder>();
+        glass_stem->setCenterBase(glass_position + Vec3{0, 1.5, 0});
+        glass_stem->setCenterTop(glass_position + Vec3{0, 9, 0});
+        glass_stem->setRadius(0.8);
+        glass_stem->setHeight(7.5);
+        glass_stem->setDirection({0, 1, 0});
+        glass_stem->setIsBase(true);
+        glass_stem->setIsTop(true);
+        glass_stem->setColor(glass_material);
+
+        glass->addObject(glass_stem);
+
+        // Bojo
+        auto glass_bowl = std::make_shared<Cone>();
+        glass_bowl->setCenterBase(glass_position + Vec3{0, 15, 0});
+        glass_bowl->setVertice(glass_position + Vec3{0, 6, 0});
+        glass_bowl->setDirection({0, -1, 0});
+        glass_bowl->setRadius(5);
+        glass_bowl->setHeight(9);
+        glass_bowl->setIsBase(true);
+        glass_bowl->setColor(glass_material);
+
+        glass->addObject(glass_bowl);
+
+        world.addObject(glass);
+
+        // Giz de sinuca
+        const double chalk_size = 2.5;
+
+        auto chalk = std::make_shared<Box>(chalk_size, chalk_size, chalk_size);
+        chalk->setColor(chalk_material);
+
+        Vec3 chalk_position{center.x + width / 2.0 + border / 2.0,
+                            height + top_height + chalk_size / 2.0, center.z + 15.0};
+
+        world.addObject(chalk->transformed(
+            Mat4::translation(chalk_position.x, chalk_position.y, chalk_position.z)));
+
         auto light = std::make_shared<Light>(Vec3{center.x, 180, center.z}, Vec3{0.8, 0.8, 0.8});
         light->type = LightType::POINT;
 
@@ -160,5 +263,4 @@ class Pool {
         world.setAmbientLight({0.15, 0.15, 0.15});
     }
 };
-
 } // namespace cg

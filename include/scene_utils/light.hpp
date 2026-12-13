@@ -17,7 +17,7 @@ class Light {
     Vec3 direction = {0, -1, 0};
 
     // Para SPOT
-    double angle = 90.0 * M_PI / 180.0;
+    double angle = 55.0 * M_PI / 180.0;
 
     // Construtor padrão (posiciona na origem com intensidade branca 1.0)
     Light() : position(0.0, 0.0, 0.0), intensity(1.0, 1.0, 1.0) {}
