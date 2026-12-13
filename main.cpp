@@ -24,8 +24,8 @@ int main() {
     // Câmera
     cg::Eye camera;
 
-    camera.eye = {300, 130, 300};
-    camera.at = {230, 75, 170};
+    camera.eye = {350, 230, 460};
+    camera.at = {350, 100, 350};
     camera.up = {0, 1, 0};
 
     // Cenário
@@ -160,16 +160,16 @@ int main() {
         // Posição da câmera
         GuiLabel({panelX(15), panelY(135), 310, 20}, "Posicao (eye)");
 
-        slider("X", camera.eye.x, -500, 500, 160);
-        slider("Y", camera.eye.y, -500, 500, 185);
-        slider("Z", camera.eye.z, -500, 500, 210);
+        slider("X", camera.eye.x, 0, 1000, 160);
+        slider("Y", camera.eye.y, 0, 1000, 185);
+        slider("Z", camera.eye.z, 0, 1000, 210);
 
         // Ponto observado
         GuiLabel({panelX(15), panelY(250), 310, 20}, "Ponto observado (at)");
 
-        slider("X", camera.at.x, -500, 500, 275);
-        slider("Y", camera.at.y, -500, 500, 300);
-        slider("Z", camera.at.z, -500, 500, 325);
+        slider("X", camera.at.x, 0, 1000, 275);
+        slider("Y", camera.at.y, 0, 1000, 300);
+        slider("Z", camera.at.z, 0, 1000, 325);
 
         // Vetor vertical
         GuiLabel({panelX(15), panelY(355), 310, 20}, "Vetor vertical (up)");
