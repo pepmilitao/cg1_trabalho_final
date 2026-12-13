@@ -14,10 +14,10 @@ class Light {
     LightType type = LightType::POINT;
 
     // Para SPOT e DIRECT
-    Vec3 direction = {-1, -1, 0};
+    Vec3 direction = {0, -1, 0};
 
     // Para SPOT
-    double angle = 20.0 * M_PI / 180.0;
+    double angle = 90.0 * M_PI / 180.0;
 
     // Construtor padrão (posiciona na origem com intensidade branca 1.0)
     Light() : position(0.0, 0.0, 0.0), intensity(1.0, 1.0, 1.0) {}

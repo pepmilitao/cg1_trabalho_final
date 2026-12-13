@@ -9,6 +9,7 @@
 #include "scene_utils/surface_properties.hpp"
 #include "scene_utils/world.hpp"
 #include "scenes/biblioteca.hpp"
+#include "scenes/pool.hpp"
 #include "scenes/sphere.hpp"
 
 #include <algorithm>
@@ -23,13 +24,13 @@ int main() {
     // Câmera
     cg::Eye camera;
 
-    camera.eye = {100, 100, 175};
-    camera.at = {100, 75, 100};
+    camera.eye = {300, 130, 300};
+    camera.at = {230, 75, 170};
     camera.up = {0, 1, 0};
 
     // Cenário
     cg::World world;
-    cg::Dinner scene(world);
+    cg::Pool scene(world);
 
     // Buffers
     const std::size_t frame_size = static_cast<std::size_t>(camera.width_res) * camera.height_res;

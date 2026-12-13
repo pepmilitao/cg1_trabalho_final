@@ -15,6 +15,13 @@ class Box : public Triangle {
         setDimensions(width, height, depth);
     }
 
+    void setCenter(const Vec3& center) {
+        for (auto& vertex : lm.vertices)
+            vertex = vertex + center;
+
+        setListMesh(lm);
+    }
+
     void setDimensions(double width, double height, double depth) {
         double x = width / 2.0;
         double y = height / 2.0;
