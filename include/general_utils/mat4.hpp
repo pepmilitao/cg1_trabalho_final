@@ -126,5 +126,32 @@ class Mat4 {
         return Mat4::from({x * x * (1 - cosa) + cosa, m12, m13, 0, m21, y * y * (1 - cosa) + cosa,
                            m23, 0, m31, m32, z * z * (1 - cosa) + cosa, 0, 0, 0, 0, 1});
     }
+
+    static Mat4 shearing(double sh_xy, double sh_xz, double sh_yx, double sh_yz, double sh_zx,
+                         double sh_zy) {
+        return Mat4::from({1, sh_xy, sh_xz, 0, sh_yx, 1, sh_yz, 0, sh_zx, sh_zy, 1, 0, 0, 0, 0, 1});
+    }
+
+    static Mat4 reflection_XYZ(bool x, bool y, bool z) {
+        return Mat4::from({x ? -1.0 : 1.0, 0, 0, 0, 0, y ? -1.0 : 1.0, 0, 0, 0, 0, z ? -1.0 : 1.0,
+                           0, 0, 0, 0, 1});
+    }
+
+    static Mat4 reflection_any(Vec3 normal, Vec3 point) {
+        double s12 = -2.0 * normal.x * normal.y;
+        double s21 = s12;
+        double s13 = -2.0 * normal.x * normal.z;
+        double s31 = s13;
+        double s23 = -2.0 * normal.y * normal.z;
+        double s32 = s23;
+        double s11 = 1.0 - 2.0 * normal.x * normal.x;
+        double s22 = 1.0 - 2.0 * normal.y * normal.y;
+        double s33 = 1.0 - 2.0 * normal.z * normal.z;
+        Mat4 s = Mat4::from({s11, s12, s13, 0, s21, s22, s23, 0, s31, s32, s33, 0, 0, 0, 0, 1});
+        if (point.dot(normal) == 0)
+            return s;
+        return translation(point.x, point.y, point.z) * s *
+               translation(-point.x, -point.y, -point.z);
+    }
 };
 } // namespace cg
