@@ -1,8 +1,10 @@
 #pragma once
 
 #include "general_utils/vec3.hpp"
+#include "scene_utils/ray.hpp"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <numeric>
 
 namespace cg {
@@ -101,6 +103,28 @@ class Mat4 {
         double s = std::sin(angle);
 
         return Mat4::from({c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
+    }
+
+    static Mat4 rotation_any(double angle, Ray3D& ray) {
+        double cosa = cos(angle);
+        double sina = sin(angle);
+
+        Vec3 axis = ray.direction.norm();
+
+        double x = axis.x;
+        double y = axis.y;
+        double z = axis.z;
+
+        double m12 = x * y * (1 - cosa) - z * sina;
+        double m13 = x * z * (1 - cosa) + y * sina;
+        double m21 = x * y * (1 - cosa) + z * sina;
+        double m23 = y * z * (1 - cosa) - x * sina;
+        double m31 = x * z * (1 - cosa) - y * sina;
+        double m32 = y * z * (1 - cosa) + x * sina;
+
+        // Fórmula de Rodrigues
+        return Mat4::from({x * x * (1 - cosa) + cosa, m12, m13, 0, m21, y * y * (1 - cosa) + cosa,
+                           m23, 0, m31, m32, z * z * (1 - cosa) + cosa, 0, 0, 0, 0, 1});
     }
 };
 } // namespace cg

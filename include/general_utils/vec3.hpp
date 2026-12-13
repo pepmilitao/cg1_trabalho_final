@@ -69,6 +69,8 @@ class Vec3 {
 
     // Vetor Normalizado (Vetor Unitário)
     Vec3 norm() const {
+        if (x * x + y * y + z * z == 1.0)
+            return *this;
         double m = mag();
         if (m == 0.0)
             return Vec3(0.0, 0.0, 0.0);
