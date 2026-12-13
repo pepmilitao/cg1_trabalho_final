@@ -9,8 +9,8 @@
 
 #include "shapes/cilinder.hpp"
 #include "shapes/cone.hpp"
+#include "shapes/group.hpp"
 #include "shapes/plane.hpp"
-#include "shapes/sphere.hpp"
 #include "shapes/triangle.hpp"
 
 #include <memory>
@@ -19,7 +19,9 @@ namespace cg {
 
 class Dinner {
   private:
-    void addCard(World& world, Vec3 center, double width, double height,
+    World& world;
+
+    void addCard(Group& group, Vec3 center, double width, double height,
                  SurfaceProperties material) {
         double x = width / 2.0;
         double z = height / 2.0;
@@ -28,15 +30,15 @@ class Dinner {
 
         mesh.vertices = {center + Vec3{-x, 0, -z}, center + Vec3{x, 0, -z}, center + Vec3{x, 0, z},
                          center + Vec3{-x, 0, z}};
+
         mesh.faces = {{0, 2, 1}, {0, 3, 2}};
 
         auto card = std::make_shared<Triangle>();
         card->setListMesh(mesh);
         card->setColor(material);
 
-        world.addObject(card);
+        group.addObject(card);
     }
-    World& world;
 
   public:
     explicit Dinner(World& world) : world(world) {
@@ -46,28 +48,26 @@ class Dinner {
         chao->setNormal({0, 1, 0});
         chao->setKnownPoint({0, 0, 0});
         chao->setColor(SurfaceProperties({0.1, 0.9, 0.1}, {0.5, 0.5, 0.5}, {0.1, 0.9, 0.1}, 10));
+
         world.addObject(chao);
 
-        // Plano XY (normal ao eixo Z)
-        auto plano_xy = std::make_shared<Plane>();
-        plano_xy->setNormal({0, 0, 1});
-        plano_xy->setKnownPoint({0, 0, 0});
-        plano_xy->setColor(
-            SurfaceProperties({0.8, 0.2, 0.2}, {0.5, 0.5, 0.5}, {0.4, 0.1, 0.1}, 10));
-        // world.addObject(plano_xy);
-
-        // Plano YZ (normal ao eixo X)
-        auto plano_yz = std::make_shared<Plane>();
-        plano_yz->setNormal({1, 0, 0});
-        plano_yz->setKnownPoint({0, 0, 0});
-        plano_yz->setColor(
-            SurfaceProperties({0.2, 0.2, 0.8}, {0.5, 0.5, 0.5}, {0.1, 0.1, 0.4}, 10));
-        // world.addObject(plano_yz);
-
-        // Mesa
+        // Materiais
         SurfaceProperties madeira({0.6, 0.3, 0.1}, {0.5, 0.5, 0.5}, {0.3, 0.15, 0.05}, 20);
 
+        SurfaceProperties glass_material({0.7, 0.85, 0.9}, {0.9, 0.9, 0.9}, {0.5, 0.6, 0.65}, 50.0);
+
+        SurfaceProperties cup_material({0.65, 0.8, 0.85}, {0.8, 0.8, 0.8}, {0.4, 0.5, 0.55}, 40.0);
+
+        SurfaceProperties card_material1({0.9, 0.08, 0.2}, {0.5, 0.5, 0.5}, {0.8, 0.8, 0.8}, 10.0);
+
+        SurfaceProperties card_material2({0.2, 0.08, 0.8}, {0.5, 0.5, 0.5}, {0.8, 0.8, 0.8}, 10.0);
+
         Vec3 centro{100, 0, 100};
+
+        //// Mesa ////
+
+        auto table = std::make_shared<Group>();
+        table->setColor(madeira);
 
         // Tampo circular
         auto tampo = std::make_shared<Cilinder>();
@@ -79,7 +79,8 @@ class Dinner {
         tampo->setIsBase(true);
         tampo->setIsTop(true);
         tampo->setColor(madeira);
-        world.addObject(tampo);
+
+        table->addObject(tampo);
 
         // Pés da mesa
         constexpr double leg_radius = 3.0;
@@ -101,16 +102,20 @@ class Dinner {
                 pe->setIsTop(false);
                 pe->setColor(madeira);
 
-                world.addObject(pe);
+                table->addObject(pe);
             }
         }
 
-        // Taça
+        world.addObject(table);
+
+        //// Taça ////
+
+        auto glass = std::make_shared<Group>();
+        glass->setColor(glass_material);
+
         Vec3 glass_position{centro.x + 30, 75, centro.z};
 
-        SurfaceProperties glass_material({0.7, 0.85, 0.9}, {0.9, 0.9, 0.9}, {0.5, 0.6, 0.65}, 50.0);
-
-        // Base da taça
+        // Base
         auto glass_base = std::make_shared<Cilinder>();
         glass_base->setCenterBase(glass_position);
         glass_base->setCenterTop(glass_position + Vec3{0, 1.5, 0});
@@ -120,7 +125,8 @@ class Dinner {
         glass_base->setIsBase(true);
         glass_base->setIsTop(true);
         glass_base->setColor(glass_material);
-        world.addObject(glass_base);
+
+        glass->addObject(glass_base);
 
         // Haste
         auto glass_stem = std::make_shared<Cilinder>();
@@ -132,11 +138,11 @@ class Dinner {
         glass_stem->setIsBase(true);
         glass_stem->setIsTop(true);
         glass_stem->setColor(glass_material);
-        world.addObject(glass_stem);
 
-        // Bojo da taça
+        glass->addObject(glass_stem);
+
+        // Bojo
         auto glass_bowl = std::make_shared<Cone>();
-
         glass_bowl->setCenterBase(glass_position + Vec3{0, 15, 0});
         glass_bowl->setVertice(glass_position + Vec3{0, 6, 0});
         glass_bowl->setDirection({0, -1, 0});
@@ -145,12 +151,16 @@ class Dinner {
         glass_bowl->setIsBase(false);
         glass_bowl->setColor(glass_material);
 
-        world.addObject(glass_bowl);
+        glass->addObject(glass_bowl);
 
-        // Copo
+        world.addObject(glass);
+
+        //// Copo ////
+
+        auto cup_group = std::make_shared<Group>();
+        cup_group->setColor(cup_material);
+
         auto cup = std::make_shared<Cilinder>();
-
-        SurfaceProperties cup_material({0.65, 0.8, 0.85}, {0.8, 0.8, 0.8}, {0.4, 0.5, 0.55}, 40.0);
 
         cup->setCenterBase({centro.x - 35, 75.1, centro.z + 10});
         cup->setCenterTop({centro.x - 15, 86, centro.z + 10});
@@ -161,22 +171,41 @@ class Dinner {
         cup->setIsTop(false);
         cup->setColor(cup_material);
 
-        world.addObject(cup);
+        cup_group->addObject(cup);
 
-        SurfaceProperties card_material1({0.9, 0.08, 0.2}, {0.5, 0.5, 0.5}, {0.8, 0.8, 0.8}, 10.0);
-        SurfaceProperties card_material2({0.2, 0.08, 0.8}, {0.5, 0.5, 0.5}, {0.8, 0.8, 0.8}, 10.0);
+        world.addObject(cup_group);
 
-        addCard(world, {centro.x, 75.5, centro.z}, 5.7, 8.9, card_material1);
-        addCard(world, {centro.x + 2, 75.6, centro.z}, 5.7, 8.9, card_material2);
-        addCard(world, {centro.x + 4, 75.7, centro.z}, 5.7, 8.9, card_material1);
-        addCard(world, {centro.x + 6, 75.8, centro.z}, 5.7, 8.9, card_material2);
-        addCard(world, {centro.x + 8, 75.9, centro.z}, 5.7, 8.9, card_material1);
-        addCard(world, {centro.x + 10, 76, centro.z}, 5.7, 8.9, card_material2);
-        addCard(world, {centro.x + 12, 76.1, centro.z}, 5.7, 8.9, card_material1);
-        addCard(world, {centro.x + 14, 76.2, centro.z}, 5.7, 8.9, card_material2);
+        //// Cartas ////
 
-        // Luz
+        auto red_cards = std::make_shared<Group>();
+        red_cards->setColor(card_material1);
+
+        auto blue_cards = std::make_shared<Group>();
+        blue_cards->setColor(card_material2);
+
+        addCard(*red_cards, {centro.x, 75.5, centro.z}, 5.7, 8.9, card_material1);
+
+        addCard(*blue_cards, {centro.x + 2, 75.6, centro.z}, 5.7, 8.9, card_material2);
+
+        addCard(*red_cards, {centro.x + 4, 75.7, centro.z}, 5.7, 8.9, card_material1);
+
+        addCard(*blue_cards, {centro.x + 6, 75.8, centro.z}, 5.7, 8.9, card_material2);
+
+        addCard(*red_cards, {centro.x + 8, 75.9, centro.z}, 5.7, 8.9, card_material1);
+
+        addCard(*blue_cards, {centro.x + 10, 76, centro.z}, 5.7, 8.9, card_material2);
+
+        addCard(*red_cards, {centro.x + 12, 76.1, centro.z}, 5.7, 8.9, card_material1);
+
+        addCard(*blue_cards, {centro.x + 14, 76.2, centro.z}, 5.7, 8.9, card_material2);
+
+        world.addObject(red_cards);
+        world.addObject(blue_cards);
+
+        //// Luz ////
+
         auto light = std::make_shared<Light>(Vec3{300, 250, 100}, Vec3{0.8, 0.8, 0.8});
+
         light->type = LightType::POINT;
 
         world.addLight(light);

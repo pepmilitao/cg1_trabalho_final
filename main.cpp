@@ -23,8 +23,8 @@ int main() {
     // Câmera
     cg::Eye camera;
 
-    camera.eye = {220, 200, 200};
-    camera.at = {70, 70, 70};
+    camera.eye = {100, 100, 175};
+    camera.at = {100, 75, 100};
     camera.up = {0, 1, 0};
 
     // Cenário
@@ -101,18 +101,14 @@ int main() {
                 auto selected = camera.pick(i, j, world);
 
                 if (selected) {
-                    selected->setColor(
-                        cg::SurfaceProperties({0.6, 0.1, 0.8}, {0, 0, 0}, {0.6, 0.1, 0.8}, 1.0));
-
-                    render();
-                    UpdateTexture(texture, pixels.data());
+                    std::cout << selected << "\n";
                 }
             }
         }
 
         BeginDrawing();
 
-        ClearBackground(BLACK);
+        ClearBackground(GRAY);
 
         // Imagem renderizada
         DrawTexture(texture, 0, 0, WHITE);

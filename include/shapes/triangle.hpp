@@ -12,22 +12,15 @@ namespace cg {
 class Triangle : public Shape {
   public:
     ListMesh lm;
-    bool intercepts_triangle(Ray3D& ray, Interseption& interseption, std::vector<int> face) {
-        // Parte 1: intersecção com plano do triângulo
-        // Cálculo do vetor normal do triângulo
-        Vec3 r1 = this->lm.vertices[face[1]] - this->lm.vertices[face[0]];
-        Vec3 r2 = this->lm.vertices[face[2]] - this->lm.vertices[face[0]];
-        Vec3 n = r1.cross(r2);
-
-        if (n.dot(ray.direction) > 0)
-            return false;
+    bool intercepts_triangle(Ray3D& ray, Interseption& interseption, Vec3& r1, Vec3& r2, Vec3& n,
+                             Vec3& ponto_conhecido) {
 
         double area_triangulo = n.mag() * 0.5;
         n = n.norm();
 
         // Criação do plano e intersecção
         Plane plano;
-        plano.setKnownPoint(this->lm.vertices[face[0]]);
+        plano.setKnownPoint(ponto_conhecido);
         plano.setNormal(n);
         plano.setColor(this->color);
         if (!plano.intercepts(ray, interseption))
@@ -35,7 +28,7 @@ class Triangle : public Shape {
 
         // Parte 2: ponto dentro do plano
         // Vetor ponto de referência - ponto de intersecção
-        Vec3 v = interseption.point - this->lm.vertices[face[0]];
+        Vec3 v = interseption.point - ponto_conhecido;
 
         // Pesos
         Vec3 w1 = r2.cross(n) / (2.0 * area_triangulo);
@@ -59,13 +52,20 @@ class Triangle : public Shape {
     }
 
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
-        // TODO: back face culling
-        // TODO: iluminação interna
         Interseption closest;
         closest.t = INFINITY;
         for (auto face : this->lm.faces) {
+
+            // Back-face culling
+            Vec3 r1 = this->lm.vertices[face[1]] - this->lm.vertices[face[0]];
+            Vec3 r2 = this->lm.vertices[face[2]] - this->lm.vertices[face[0]];
+            Vec3 n = r1.cross(r2);
+            if (n.dot(ray.direction) > 0)
+                continue;
+
             Interseption candidate;
-            if (this->intercepts_triangle(ray, candidate, face) and candidate.t < closest.t) {
+            if (this->intercepts_triangle(ray, candidate, r1, r2, n, this->lm.vertices[face[0]]) and
+                candidate.t < closest.t) {
                 closest = candidate;
             }
         }
