@@ -24,14 +24,14 @@ class Eye {
     Vec3 up;
 
     // Resolução
-    int width_res = 800;
-    int height_res = 600;
+    int width_res = 500;
+    int height_res = 500;
 
     // Janela de projeção
     double xmin = -100.0;
     double xmax = 100.0;
-    double ymin = -75.0;
-    double ymax = 75.0;
+    double ymin = -100.0;
+    double ymax = 100.0;
 
     // Distância focal
     double d = 100.0;

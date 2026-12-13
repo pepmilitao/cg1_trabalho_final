@@ -26,17 +26,6 @@ int main() {
     camera.at = {500, 0, 0};
     camera.up = {0, 1, 0};
 
-    camera.width_res = 800;
-    camera.height_res = 600;
-
-    camera.xmin = -100;
-    camera.xmax = 100;
-    camera.ymin = -75;
-    camera.ymax = 75;
-
-    camera.d = 100;
-    camera.projection = cg::ProjectionType::PERSPECTIVE;
-
     // Cenário
     cg::World world;
     cg::SphereScene scene(world);
@@ -95,7 +84,7 @@ int main() {
     int projection_option = static_cast<int>(camera.projection);
     Vector2 scroll = {0, 0};
     Rectangle scroll_view;
-    Rectangle scroll_content = {0, 0, 380, 750};
+    Rectangle scroll_content = {0, 0, 380, 700};
 
     while (!WindowShouldClose()) {
         // Picking: somente na região da imagem
@@ -128,7 +117,7 @@ int main() {
         DrawTexture(texture, 0, 0, WHITE);
 
         // Painel do raygui
-        GuiScrollPanel({810, 10, 400, 580}, "Controles da camera", scroll_content, &scroll,
+        GuiScrollPanel({510, 10, 400, 490}, "Controles da camera", scroll_content, &scroll,
                        &scroll_view);
 
         BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
