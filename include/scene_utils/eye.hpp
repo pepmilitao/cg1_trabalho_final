@@ -78,7 +78,7 @@ class Eye {
         throw std::invalid_argument("Invalid projection type");
     }
 
-    std::shared_ptr<Shape> pick(int i, int j, const World& world) const {
+    int pick(int i, int j, const World& world) const {
         Mat4 view = fromWorldMatrix();
         World camera_world = transformWorld(world, view);
 
@@ -100,10 +100,7 @@ class Eye {
             }
         }
 
-        if (closest_index == -1)
-            return nullptr;
-
-        return world.getObjects()[closest_index];
+        return closest_index;
     }
 
     // Gera o frame completo da cena

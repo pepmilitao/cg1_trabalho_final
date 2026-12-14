@@ -18,6 +18,334 @@
 #include <iostream>
 #include <vector>
 
+// Função auxiliar para criar sliders
+bool drawSlider(const char* label, double& value, double min, double max, float x, float y) {
+    char value_text[32];
+    std::snprintf(value_text, sizeof(value_text), "%.2f", value);
+
+    float updated = static_cast<float>(value);
+
+    GuiSliderBar({x, y, 300, 20}, label, value_text, &updated, static_cast<float>(min),
+                 static_cast<float>(max));
+
+    if (std::abs(updated - value) > 0.001) {
+        value = updated;
+        return true;
+    }
+
+    return false;
+}
+
+bool drawCameraConfigs(cg::Eye& camera, bool& realtime_render, Vector2& scroll,
+                       Rectangle& scroll_view, Rectangle& scroll_content) {
+    // Painel do raygui
+    GuiScrollPanel({510, 40, 400, 490}, "Controles da camera", scroll_content, &scroll,
+                   &scroll_view);
+
+    BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
+                     static_cast<int>(scroll_view.width), static_cast<int>(scroll_view.height));
+
+    bool camera_changed = false;
+
+    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
+
+    auto panelX = [&](float x) { return scroll_view.x + x; };
+
+    // Modo de renderização
+    GuiCheckBox({panelX(15), panelY(15), 20, 20}, "Renderizar em tempo real", &realtime_render);
+
+    // Tipo de projeção
+    GuiLabel({panelX(15), panelY(45), 300, 20}, "Projecao");
+
+    auto projection_option = static_cast<int>(camera.projection);
+
+    GuiToggleGroup({panelX(15), panelY(70), 350, 25}, "Perspectiva\nOrtografica\nObliqua",
+                   &projection_option);
+
+    static int previous_projection = projection_option;
+
+    if (projection_option != previous_projection) {
+        previous_projection = projection_option;
+        camera.projection = static_cast<cg::ProjectionType>(projection_option);
+        camera_changed = true;
+    }
+
+    // Posição da câmera
+    GuiLabel({panelX(15), panelY(165), 310, 20}, "Posicao (eye)");
+
+    camera_changed |= drawSlider("X", camera.eye.x, 0, 1000, panelX(40), panelY(190));
+    camera_changed |= drawSlider("Y", camera.eye.y, 0, 1000, panelX(40), panelY(215));
+    camera_changed |= drawSlider("Z", camera.eye.z, 0, 1000, panelX(40), panelY(240));
+
+    // Ponto observado
+    GuiLabel({panelX(15), panelY(280), 310, 20}, "Ponto observado (at)");
+
+    camera_changed |= drawSlider("X", camera.at.x, 0, 1000, panelX(40), panelY(305));
+    camera_changed |= drawSlider("Y", camera.at.y, 0, 1000, panelX(40), panelY(330));
+    camera_changed |= drawSlider("Z", camera.at.z, 0, 1000, panelX(40), panelY(355));
+
+    // Vetor vertical
+    GuiLabel({panelX(15), panelY(385), 310, 20}, "Vetor vertical (up)");
+
+    camera_changed |= drawSlider("X", camera.up.x, -2, 2, panelX(40), panelY(410));
+    camera_changed |= drawSlider("Y", camera.up.y, -2, 2, panelX(40), panelY(435));
+    camera_changed |= drawSlider("Z", camera.up.z, -2, 2, panelX(40), panelY(460));
+
+    // Distância de projeção
+    GuiLabel({panelX(15), panelY(490), 310, 20}, "Distancia de projecao");
+
+    camera_changed |= drawSlider("d", camera.d, 1, 500, panelX(40), panelY(515));
+
+    // Janela de projeção
+    GuiLabel({panelX(15), panelY(545), 310, 20}, "Janela de projecao");
+
+    camera_changed |= drawSlider("X min", camera.xmin, -200, 0, panelX(40), panelY(570));
+    camera_changed |= drawSlider("X max", camera.xmax, 0, 200, panelX(40), panelY(595));
+    camera_changed |= drawSlider("Y min", camera.ymin, -200, 0, panelX(40), panelY(620));
+    camera_changed |= drawSlider("Y max", camera.ymax, 0, 200, panelX(40), panelY(645));
+
+    EndScissorMode();
+
+    return camera_changed;
+}
+
+struct TransformConfig {
+    cg::Vec3 translation = {0, 0, 0};
+    cg::Vec3 rotation = {0, 0, 0};
+    cg::Vec3 scale = {1, 1, 1};
+
+    // Cisalhamento
+    double sh_xy = 0;
+    double sh_xz = 0;
+    double sh_yx = 0;
+    double sh_yz = 0;
+    double sh_zx = 0;
+    double sh_zy = 0;
+
+    // Reflexão nos planos coordenados
+    bool reflect_xy = false;
+    bool reflect_xz = false;
+    bool reflect_yz = false;
+};
+
+bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectangle& scroll_view,
+                               Rectangle& scroll_content) {
+    GuiScrollPanel({510, 40, 400, 490}, "Transformacoes matriciais", scroll_content, &scroll,
+                   &scroll_view);
+
+    BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
+                     static_cast<int>(scroll_view.width), static_cast<int>(scroll_view.height));
+
+    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
+
+    auto panelX = [&](float x) { return scroll_view.x + x; };
+
+    // Translação
+    GuiLabel({panelX(15), panelY(15), 310, 20}, "Translacao");
+
+    drawSlider("X", config.translation.x, -500, 500, panelX(40), panelY(45));
+    drawSlider("Y", config.translation.y, -500, 500, panelX(40), panelY(70));
+    drawSlider("Z", config.translation.z, -500, 500, panelX(40), panelY(95));
+
+    // Rotação
+    GuiLabel({panelX(15), panelY(140), 310, 20}, "Rotacao (graus)");
+
+    drawSlider("X", config.rotation.x, -180, 180, panelX(40), panelY(170));
+    drawSlider("Y", config.rotation.y, -180, 180, panelX(40), panelY(195));
+    drawSlider("Z", config.rotation.z, -180, 180, panelX(40), panelY(220));
+
+    // Escala
+    GuiLabel({panelX(15), panelY(265), 310, 20}, "Escala");
+
+    drawSlider("X", config.scale.x, 0.1, 5, panelX(40), panelY(295));
+    drawSlider("Y", config.scale.y, 0.1, 5, panelX(40), panelY(320));
+    drawSlider("Z", config.scale.z, 0.1, 5, panelX(40), panelY(345));
+
+    // Cisalhamento
+    GuiLabel({panelX(15), panelY(390), 310, 20}, "Cisalhamento");
+
+    drawSlider("XY", config.sh_xy, -2, 2, panelX(40), panelY(420));
+    drawSlider("XZ", config.sh_xz, -2, 2, panelX(40), panelY(445));
+    drawSlider("YX", config.sh_yx, -2, 2, panelX(40), panelY(470));
+    drawSlider("YZ", config.sh_yz, -2, 2, panelX(40), panelY(495));
+    drawSlider("ZX", config.sh_zx, -2, 2, panelX(40), panelY(520));
+    drawSlider("ZY", config.sh_zy, -2, 2, panelX(40), panelY(545));
+
+    // Reflexão
+    GuiLabel({panelX(15), panelY(585), 310, 20}, "Reflexao");
+
+    GuiCheckBox({panelX(40), panelY(615), 20, 20}, "Plano XY", &config.reflect_xy);
+
+    GuiCheckBox({panelX(40), panelY(645), 20, 20}, "Plano XZ", &config.reflect_xz);
+
+    GuiCheckBox({panelX(40), panelY(675), 20, 20}, "Plano YZ", &config.reflect_yz);
+
+    // Aplicar
+    bool apply = GuiButton({panelX(40), panelY(715), 300, 30}, "Aplicar transformacao");
+
+    // Resetar
+    if (GuiButton({panelX(40), panelY(760), 300, 30}, "Resetar valores")) {
+        config = TransformConfig{};
+    }
+
+    EndScissorMode();
+
+    return apply;
+}
+
+cg::Mat4 buildTransform(const TransformConfig& config) {
+    cg::Mat4 T =
+        cg::Mat4::translation(config.translation.x, config.translation.y, config.translation.z);
+
+    cg::Mat4 R = cg::Mat4::rotationZ(config.rotation.z * DEG2RAD) *
+                 cg::Mat4::rotationY(config.rotation.y * DEG2RAD) *
+                 cg::Mat4::rotationX(config.rotation.x * DEG2RAD);
+
+    cg::Mat4 S = cg::Mat4::scale(config.scale.x, config.scale.y, config.scale.z);
+
+    cg::Mat4 H = cg::Mat4::shearing(config.sh_xy, config.sh_xz, config.sh_yx, config.sh_yz,
+                                    config.sh_zx, config.sh_zy);
+
+    // Reflexão nos planos:
+    // XY -> inverte Z
+    // XZ -> inverte Y
+    // YZ -> inverte X
+    cg::Mat4 F = cg::Mat4::reflection_XYZ(config.reflect_yz, config.reflect_xz, config.reflect_xy);
+
+    return T * R * H * F * S;
+}
+
+bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
+                      Rectangle& scroll_view, Rectangle& scroll_content) {
+    static bool type_edit_mode = false;
+    static bool light_edit_mode = false;
+
+    scroll_content = {0, 0, 380, 850};
+
+    GuiScrollPanel({510, 40, 400, 490}, "Configuracoes de iluminacao", scroll_content, &scroll,
+                   &scroll_view);
+
+    BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
+                     static_cast<int>(scroll_view.width), static_cast<int>(scroll_view.height));
+
+    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
+
+    auto panelX = [&](float x) { return scroll_view.x + x; };
+
+    bool changed = false;
+
+    // Adicionar luz
+    if (GuiButton({panelX(15), panelY(15), 150, 25}, "Adicionar luz")) {
+        world.addLight(std::make_shared<cg::Light>());
+        selected_light = static_cast<int>(world.getLights().size()) - 1;
+        changed = true;
+    }
+
+    const auto& lights = world.getLights();
+
+    if (lights.empty()) {
+        selected_light = -1;
+        GuiLabel({panelX(15), panelY(55), 300, 20}, "Nenhuma luz cadastrada.");
+    } else {
+        // Garantir índice válido
+        if (selected_light < 0 || selected_light >= static_cast<int>(lights.size())) {
+            selected_light = 0;
+        }
+
+        // Seleção da luz
+        GuiLabel({panelX(15), panelY(55), 80, 20}, "Luz:");
+
+        int previous_light = selected_light;
+
+        GuiSpinner({panelX(100), panelY(50), 180, 25}, nullptr, &selected_light, 0,
+                   static_cast<int>(lights.size()) - 1, light_edit_mode);
+
+        if (previous_light != selected_light) {
+            changed = true;
+        }
+
+        // Remover luz
+        if (GuiButton({panelX(290), panelY(50), 80, 25}, "Remover")) {
+            world.removeLight(selected_light);
+
+            const auto& updated_lights = world.getLights();
+
+            if (updated_lights.empty()) {
+                selected_light = -1;
+            } else {
+                selected_light =
+                    std::min(selected_light, static_cast<int>(updated_lights.size()) - 1);
+            }
+
+            changed = true;
+        }
+
+        // Configurações da luz selecionada
+        if (selected_light >= 0 && selected_light < static_cast<int>(world.getLights().size())) {
+
+            cg::Light& light = *world.getLights()[selected_light];
+
+            // Tipo da luz
+            GuiLabel({panelX(15), panelY(95), 310, 20}, "Tipo de luz");
+
+            int type = static_cast<int>(light.type);
+
+            if (GuiToggleGroup({panelX(15), panelY(125), 70, 25}, "Pontual;Spot;Direcional",
+                               &type) >= 0) {
+                if (type != static_cast<int>(light.type)) {
+                    light.type = static_cast<cg::LightType>(type);
+                    changed = true;
+                }
+            }
+
+            // Posição
+            GuiLabel({panelX(15), panelY(170), 310, 20}, "Posicao");
+
+            changed |= drawSlider("X", light.position.x, -1000, 1000, panelX(40), panelY(200));
+
+            changed |= drawSlider("Y", light.position.y, -1000, 1000, panelX(40), panelY(225));
+
+            changed |= drawSlider("Z", light.position.z, -1000, 1000, panelX(40), panelY(250));
+
+            // Intensidade
+            GuiLabel({panelX(15), panelY(295), 310, 20}, "Intensidade");
+
+            changed |= drawSlider("R", light.intensity.x, 0, 10, panelX(40), panelY(325));
+
+            changed |= drawSlider("G", light.intensity.y, 0, 10, panelX(40), panelY(350));
+
+            changed |= drawSlider("B", light.intensity.z, 0, 10, panelX(40), panelY(375));
+
+            // Direção: SPOT e DIRECT
+            if (light.type == cg::SPOT || light.type == cg::DIRECT) {
+                GuiLabel({panelX(15), panelY(420), 310, 20}, "Direcao");
+
+                changed |= drawSlider("X", light.direction.x, -1, 1, panelX(40), panelY(450));
+
+                changed |= drawSlider("Y", light.direction.y, -1, 1, panelX(40), panelY(475));
+
+                changed |= drawSlider("Z", light.direction.z, -1, 1, panelX(40), panelY(500));
+            }
+
+            // Ângulo: somente SPOT
+            if (light.type == cg::SPOT) {
+                GuiLabel({panelX(15), panelY(545), 310, 20}, "Angulo de abertura (graus)");
+
+                double angle_degrees = light.angle / DEG2RAD;
+
+                if (drawSlider("Angulo", angle_degrees, 1, 90, panelX(40), panelY(575))) {
+                    light.angle = angle_degrees * DEG2RAD;
+                    changed = true;
+                }
+            }
+        }
+    }
+
+    EndScissorMode();
+
+    return changed;
+}
+
 int main() {
     SetTraceLogLevel(TraceLogLevel::LOG_NONE);
 
@@ -83,14 +411,23 @@ int main() {
     Texture2D texture = LoadTextureFromImage(image);
 
     // Estado da interface
-    int projection_option = static_cast<int>(camera.projection);
-    Vector2 scroll = {0, 0};
-    Rectangle scroll_view;
-    Rectangle scroll_content = {0, 0, 380, 700};
+    Vector2 scroll_camera = {0, 0};
+    Vector2 scroll_transform = {0, 0};
+    Vector2 scroll_light = {0, 0};
+    Vector2 scroll_render = {0, 0};
 
-    bool realtime_render = false; // false: renderiza só ao soltar o mouse
+    Rectangle scroll_view;
+    Rectangle scroll_content = {0, 0, 380, 820};
+
+    TransformConfig transform_config;
+    int selected_idx = -1;
+
+    int selected_light = 0;
+
+    int aba = 0;
+    bool realtime_render = false;
     bool needs_render = false;
-    
+
     while (!WindowShouldClose()) {
         // Picking: somente na região da imagem
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -102,10 +439,10 @@ int main() {
                 int j = static_cast<int>(mouse.x);
                 int i = static_cast<int>(mouse.y);
 
-                auto selected = camera.pick(i, j, world);
+                selected_idx = camera.pick(i, j, world);
 
-                if (selected) {
-                    std::cout << selected << "\n";
+                if (selected_idx >= 0) {
+                    std::cout << selected_idx << "\n";
                 }
             }
         }
@@ -117,95 +454,42 @@ int main() {
         // Imagem renderizada
         DrawTexture(texture, 0, 0, WHITE);
 
-        // Painel do raygui
-        GuiScrollPanel({510, 10, 400, 490}, "Controles da camera", scroll_content, &scroll,
-                       &scroll_view);
+        // Abas
+        GuiToggleGroup({510, 10, 98, 20}, "Camera;Transformações;Luz;Render", &aba);
 
-        BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
-                         static_cast<int>(scroll_view.width), static_cast<int>(scroll_view.height));
+        switch (aba) {
+        case 0:
+            needs_render |= drawCameraConfigs(camera, realtime_render, scroll_camera, scroll_view,
+                                              scroll_content);
+            break;
 
-        bool camera_changed = false;
+        case 1:
+            if (drawTransformationConfigs(transform_config, scroll_transform, scroll_view,
+                                          scroll_content)) {
+                if (selected_idx >= 0) {
+                    auto transformed = world.getObjects()[selected_idx]->transformed(
+                        buildTransform(transform_config));
 
-        auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
-
-        auto panelX = [&](float x) { return scroll_view.x + x; };
-
-        // Modo de renderização
-        GuiCheckBox({panelX(15), panelY(15), 20, 20}, "Renderizar em tempo real",
-                    &realtime_render);
-        
-        // Tipo de projeção
-        GuiLabel({panelX(15), panelY(45), 300, 20}, "Projecao");
-
-        GuiToggleGroup({panelX(15), panelY(70), 350, 25}, "Perspectiva\nOrtografica\nObliqua",
-                       &projection_option);
-
-        static int previous_projection = projection_option;
-
-        if (projection_option != previous_projection) {
-            previous_projection = projection_option;
-            camera.projection = static_cast<cg::ProjectionType>(projection_option);
-            camera_changed = true;
-        }
-
-        // Função auxiliar para criar sliders
-        auto slider = [&](const char* label, double& value, double min, double max, int y) {
-            char value_text[32];
-            std::snprintf(value_text, sizeof(value_text), "%.2f", value);
-
-            float updated = static_cast<float>(value);
-
-            GuiSliderBar({panelX(40), panelY(static_cast<float>(y)), 300, 20}, label, value_text,
-                         &updated, static_cast<float>(min), static_cast<float>(max));
-
-            if (std::abs(updated - value) > 0.001) {
-                value = updated;
-                camera_changed = true;
+                    world.setObject(transformed, selected_idx);
+                    needs_render = true;
+                }
             }
-        };
+            break;
 
-        // Posição da câmera
-        GuiLabel({panelX(15), panelY(165), 310, 20}, "Posicao (eye)");
+        case 2:
+            needs_render |=
+                drawLightConfigs(world, selected_light, scroll_light, scroll_view, scroll_content);
+            break;
 
-        slider("X", camera.eye.x, 0, 1000, 190);
-        slider("Y", camera.eye.y, 0, 1000, 215);
-        slider("Z", camera.eye.z, 0, 1000, 240);
-
-        // Ponto observado
-        GuiLabel({panelX(15), panelY(280), 310, 20}, "Ponto observado (at)");
-
-        slider("X", camera.at.x, 0, 1000, 305);
-        slider("Y", camera.at.y, 0, 1000, 330);
-        slider("Z", camera.at.z, 0, 1000, 355);
-
-        // Vetor vertical
-        GuiLabel({panelX(15), panelY(385), 310, 20}, "Vetor vertical (up)");
-
-        slider("X", camera.up.x, -2, 2, 410);
-        slider("Y", camera.up.y, -2, 2, 435);
-        slider("Z", camera.up.z, -2, 2, 460);
-
-        // Distância de projeção
-        GuiLabel({panelX(15), panelY(490), 310, 20}, "Distancia de projecao");
-
-        slider("d", camera.d, 1, 500, 515);
-
-        // Janela de projeção
-        GuiLabel({panelX(15), panelY(545), 310, 20}, "Janela de projecao");
-
-        slider("X min", camera.xmin, -200, 0, 570);
-        slider("X max", camera.xmax, 0, 200, 595);
-        slider("Y min", camera.ymin, -200, 0, 620);
-        slider("Y max", camera.ymax, 0, 200, 645);
-
-        EndScissorMode();
-
-        if (camera_changed) needs_render = true;
+        case 3:
+            break;
+        }
 
         EndDrawing();
 
-        // Renderiza em tempo real (ligado) ou quando o mouse é solto (desligado)
+        // Renderiza em tempo real ou quando o mouse é solto
         if (needs_render && (realtime_render || !IsMouseButtonDown(MOUSE_BUTTON_LEFT))) {
+
             render();
             UpdateTexture(texture, pixels.data());
             needs_render = false;

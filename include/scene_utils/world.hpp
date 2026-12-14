@@ -28,8 +28,18 @@ class World {
     void setObjects(const std::vector<std::shared_ptr<Shape>>& objs) {
         objects = objs;
     }
+    void setObject(const std::shared_ptr<Shape>& obj, int indice) {
+        if (indice >= 0 && indice < objects.size()) {
+            objects[indice] = obj;
+        }
+    }
     void setLights(const std::vector<std::shared_ptr<Light>>& l) {
         lights = l;
+    }
+    void removeLight(int index) {
+        if (index >= 0 && index < static_cast<int>(lights.size())) {
+            lights.erase(lights.begin() + index);
+        }
     }
 
     const std::vector<std::shared_ptr<Shape>>& getObjects() const {
