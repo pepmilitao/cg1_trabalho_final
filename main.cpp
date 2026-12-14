@@ -88,6 +88,9 @@ int main() {
     Rectangle scroll_view;
     Rectangle scroll_content = {0, 0, 380, 700};
 
+    bool realtime_render = false; // false: renderiza só ao soltar o mouse
+    bool needs_render = false;
+    
     while (!WindowShouldClose()) {
         // Picking: somente na região da imagem
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -127,10 +130,14 @@ int main() {
 
         auto panelX = [&](float x) { return scroll_view.x + x; };
 
+        // Modo de renderização
+        GuiCheckBox({panelX(15), panelY(15), 20, 20}, "Renderizar em tempo real",
+                    &realtime_render);
+        
         // Tipo de projeção
-        GuiLabel({panelX(15), panelY(15), 300, 20}, "Projecao");
+        GuiLabel({panelX(15), panelY(45), 300, 20}, "Projecao");
 
-        GuiToggleGroup({panelX(15), panelY(40), 350, 25}, "Perspectiva\nOrtografica\nObliqua",
+        GuiToggleGroup({panelX(15), panelY(70), 350, 25}, "Perspectiva\nOrtografica\nObliqua",
                        &projection_option);
 
         static int previous_projection = projection_option;
@@ -158,47 +165,51 @@ int main() {
         };
 
         // Posição da câmera
-        GuiLabel({panelX(15), panelY(135), 310, 20}, "Posicao (eye)");
+        GuiLabel({panelX(15), panelY(165), 310, 20}, "Posicao (eye)");
 
-        slider("X", camera.eye.x, 0, 1000, 160);
-        slider("Y", camera.eye.y, 0, 1000, 185);
-        slider("Z", camera.eye.z, 0, 1000, 210);
+        slider("X", camera.eye.x, 0, 1000, 190);
+        slider("Y", camera.eye.y, 0, 1000, 215);
+        slider("Z", camera.eye.z, 0, 1000, 240);
 
         // Ponto observado
-        GuiLabel({panelX(15), panelY(250), 310, 20}, "Ponto observado (at)");
+        GuiLabel({panelX(15), panelY(280), 310, 20}, "Ponto observado (at)");
 
-        slider("X", camera.at.x, 0, 1000, 275);
-        slider("Y", camera.at.y, 0, 1000, 300);
-        slider("Z", camera.at.z, 0, 1000, 325);
+        slider("X", camera.at.x, 0, 1000, 305);
+        slider("Y", camera.at.y, 0, 1000, 330);
+        slider("Z", camera.at.z, 0, 1000, 355);
 
         // Vetor vertical
-        GuiLabel({panelX(15), panelY(355), 310, 20}, "Vetor vertical (up)");
+        GuiLabel({panelX(15), panelY(385), 310, 20}, "Vetor vertical (up)");
 
-        slider("X", camera.up.x, -2, 2, 380);
-        slider("Y", camera.up.y, -2, 2, 405);
-        slider("Z", camera.up.z, -2, 2, 430);
+        slider("X", camera.up.x, -2, 2, 410);
+        slider("Y", camera.up.y, -2, 2, 435);
+        slider("Z", camera.up.z, -2, 2, 460);
 
         // Distância de projeção
-        GuiLabel({panelX(15), panelY(460), 310, 20}, "Distancia de projecao");
+        GuiLabel({panelX(15), panelY(490), 310, 20}, "Distancia de projecao");
 
-        slider("d", camera.d, 1, 500, 485);
+        slider("d", camera.d, 1, 500, 515);
 
         // Janela de projeção
-        GuiLabel({panelX(15), panelY(515), 310, 20}, "Janela de projecao");
+        GuiLabel({panelX(15), panelY(545), 310, 20}, "Janela de projecao");
 
-        slider("X min", camera.xmin, -200, 0, 540);
-        slider("X max", camera.xmax, 0, 200, 565);
-        slider("Y min", camera.ymin, -200, 0, 590);
-        slider("Y max", camera.ymax, 0, 200, 615);
+        slider("X min", camera.xmin, -200, 0, 570);
+        slider("X max", camera.xmax, 0, 200, 595);
+        slider("Y min", camera.ymin, -200, 0, 620);
+        slider("Y max", camera.ymax, 0, 200, 645);
 
         EndScissorMode();
 
-        // Renderização
-        if (camera_changed) {
+        if (camera_changed) needs_render = true;
+
+        EndDrawing();
+
+        // Renderiza em tempo real (ligado) ou quando o mouse é solto (desligado)
+        if (needs_render && (realtime_render || !IsMouseButtonDown(MOUSE_BUTTON_LEFT))) {
             render();
             UpdateTexture(texture, pixels.data());
+            needs_render = false;
         }
-        EndDrawing();
     }
 
     UnloadTexture(texture);
