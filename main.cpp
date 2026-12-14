@@ -257,10 +257,6 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
         GuiSpinner({panelX(100), panelY(50), 180, 25}, nullptr, &selected_light, 0,
                    static_cast<int>(lights.size()) - 1, light_edit_mode);
 
-        if (previous_light != selected_light) {
-            changed = true;
-        }
-
         // Remover luz
         if (GuiButton({panelX(290), panelY(50), 80, 25}, "Remover")) {
             world.removeLight(selected_light);
