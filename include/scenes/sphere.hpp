@@ -6,6 +6,7 @@
 #include "scene_utils/surface_properties.hpp"
 #include "scene_utils/world.hpp"
 
+#include "shapes/cilinder.hpp"
 #include "shapes/plane.hpp"
 #include "shapes/sphere.hpp"
 
@@ -19,18 +20,18 @@ class SphereScene {
 
   public:
     explicit SphereScene(World& world) : world(world) {
-        // Esfera
-        auto sphere = std::make_shared<Sphere>();
-        sphere->setRadius(50.0);
-        sphere->setCenter({100, 100, 100});
-        sphere->setColor(
+        // Cilindro
+        auto cylinder = std::make_shared<Cilinder>(
+            Vec3{100, 100, 100}, 50.0, 100.0, Vec3{0, 1, 0},
             SurfaceProperties({0.8, 0.2, 0.2}, {0.8, 0.8, 0.8}, {0.1, 0.1, 0.1}, 20.0));
+
+        // Plano
         auto plane = std::make_shared<Plane>();
         plane->setNormal({0, 0, 1});
         plane->setKnownPoint({0, 0, 0});
         plane->setColor(SurfaceProperties({0.2, 0.8, 0.2}, {0.8, 0.8, 0.8}, {0.1, 0.1, 0.1}, 20.0));
 
-        world.addObject(sphere);
+        world.addObject(cylinder);
         world.addObject(plane);
 
         // Luz

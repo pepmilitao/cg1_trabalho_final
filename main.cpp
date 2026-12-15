@@ -16,8 +16,8 @@
 #include <chrono>
 #include <cmath>
 #include <iostream>
-#include <vector>
 #include <memory>
+#include <vector>
 
 // Função para carregar texturas
 std::shared_ptr<cg::Texture> loadTexture(const char* path) {
@@ -418,6 +418,7 @@ int main() {
 
     auto wood_texture = loadTexture("textures/wood.png");
     cg::Pool scene(world, wood_texture);
+    // cg::SphereScene scene(world);
 
     // Buffers
     const std::size_t frame_size = static_cast<std::size_t>(camera.width_res) * camera.height_res;

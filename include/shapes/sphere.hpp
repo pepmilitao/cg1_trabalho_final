@@ -20,14 +20,16 @@ class Sphere : public Shape {
         radius = r;
     }
     void setCenter(const Vec3& c) {
-        center = c;
+        inv_matrix = Mat4::translation(-c.x, -c.y, -c.z);
     }
 
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
-        Vec3 diff = ray.origin - center;
-        double a = ray.direction.dot(ray.direction);
-        double b = 2 * diff.dot(ray.direction);
-        double c = diff.dot(diff) - radius * radius;
+        Vec3 o_o = inv_matrix.transform(ray.origin, 1.0);
+        Vec3 d_o = inv_matrix.transform(ray.direction, 0.0);
+        Ray3D ray_object(o_o, d_o);
+        double a = d_o.dot(d_o);
+        double b = 2.0 * (o_o.dot(d_o));
+        double c = o_o.dot(o_o) - radius * radius;
         double delta = b * b - 4 * a * c;
         if (delta < 0.0)
             return false;
@@ -40,7 +42,11 @@ class Sphere : public Shape {
             return false;
         interseption.t = t;
         interseption.point = ray.at(interseption.t);
-        interseption.normal = (interseption.point - center).norm();
+        // Gradiente da função
+        Vec3 g = ray_object.at(interseption.t);
+        interseption.normal = inv_matrix.transpose().transform(g, 0.0).norm();
+        if (interseption.normal.dot(ray.direction) > 0.0f)
+            interseption.normal = -interseption.normal; // face the incoming ray
         return true;
     }
 
