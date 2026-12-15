@@ -23,9 +23,10 @@ class Pool {
     World& world;
 
     void addBox(Vec3 center, double width, double height, double depth,
-                SurfaceProperties material) {
+                SurfaceProperties material, double tile_size = 0.0) {
         auto box = std::make_shared<Box>(width, height, depth);
         box->setCenter(center);
+        box->setTileSize(tile_size);
         box->setColor(material);
         world.addObject(box);
     }
@@ -44,7 +45,8 @@ class Pool {
     }
 
   public:
-    explicit Pool(World& world) : world(world) {
+    explicit Pool(World& world, std::shared_ptr<Texture> wood_texture = nullptr)
+        : world(world) {
         // Dimensões (cm) — mesa de 7 pés
         const double width = 280.0; // Área útil no eixo X
         const double depth = 150.0; // Área útil no eixo Z
@@ -64,6 +66,7 @@ class Pool {
         // Materiais
 
         SurfaceProperties wood({0.65, 0.25, 0.04}, {0.7, 0.55, 0.35}, {0.30, 0.08, 0.01}, 25.0);
+        wood.texture = wood_texture;
 
         SurfaceProperties felt({0.02, 0.65, 0.12}, {0.3, 0.4, 0.3}, {0.01, 0.25, 0.03}, 15.0);
 
@@ -110,12 +113,12 @@ class Pool {
 
         // Laterais maiores
         for (double z : {-depth / 2.0 - border / 2.0, depth / 2.0 + border / 2.0}) {
-            addBox(center + Vec3{0, frame_y, z}, width + 2.0 * border, frame_height, border, wood);
+            addBox(center + Vec3{0, frame_y, z}, width + 2.0 * border, frame_height, border, wood, 60);
         }
 
         // Laterais menores
         for (double x : {-width / 2.0 - border / 2.0, width / 2.0 + border / 2.0}) {
-            addBox(center + Vec3{x, frame_y, 0}, border, frame_height, depth, wood);
+            addBox(center + Vec3{x, frame_y, 0}, border, frame_height, depth, wood, 60);
         }
 
         // Pano verde
