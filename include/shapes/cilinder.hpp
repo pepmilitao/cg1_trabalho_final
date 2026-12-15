@@ -17,133 +17,142 @@ class Cilinder : public Shape {
     double height;
     bool is_base;
     bool is_top;
-    bool cilindric_surface(Ray3D& ray, Interseption& interseption) {
-        Vec3 s = ray.origin - center_base;
-        Vec3 v = s - s.projection_normalized(direction);
-        Vec3 w = ray.direction - ray.direction.projection_normalized(direction);
-        double a = w.dot(w);
-        double b = v.dot(w) * 2.0;
-        double c = v.dot(v) - radius * radius;
 
-        double delta = b * b - 4 * a * c;
+    bool cilindric_surface(Ray3D& ray, Interseption& interseption) {
+        // Ray to object space
+        Vec3 o_o = inv_matrix.transform(ray.origin, 1.0);
+        Vec3 d_o = inv_matrix.transform(ray.direction, 0.0);
+
+        // In object space the cylinder is: base at origin, axis = +y, height along y.
+        // Lateral surface: x² + z² = radius²  (circular in x-z plane, extruded along y)
+        double a = d_o.x * d_o.x + d_o.z * d_o.z;
+        double b = 2.0 * (o_o.x * d_o.x + o_o.z * d_o.z);
+        double c = o_o.x * o_o.x + o_o.z * o_o.z - radius * radius;
+
+        if (a < 1e-12)
+            return false; // ray parallel to axis
+
+        double delta = b * b - 4.0 * a * c;
         if (delta < 0.0)
             return false;
+
         double sqrt_delta = sqrt(delta);
         double t1 = (-b - sqrt_delta) / (2.0 * a);
         double t2 = (-b + sqrt_delta) / (2.0 * a);
 
-        bool t1_possible = true;
-        bool t2_possible = true;
-        bool p1_in_surface = false;
-        bool p2_in_surface = false;
+        // Pick nearest non-negative root whose height along +y is within [0, height]
+        double t_hit = -1.0;
+        Vec3 p_hit_o(0, 0, 0);
 
-        if (t1 < 0)
-            t1_possible = false;
-        if (t2 < 0)
-            t2_possible = false;
-
-        if (!t1_possible and !t2_possible)
-            return false;
-
-        Vec3 p1(0, 0, 0);
-        Vec3 p2(0, 0, 0);
-        if (t1_possible) {
-            p1 = ray.at(t1);
-            double height_p1 = (p1 - center_base).dot(direction);
-            p1_in_surface = height_p1 >= 0.0 && height_p1 <= height;
-        }
-        if (t2_possible) {
-            p2 = ray.at(t2);
-            double height_p2 = (p2 - center_base).dot(direction);
-            p2_in_surface = height_p2 >= 0.0 && height_p2 <= height;
-        }
-
-        if (!p1_in_surface and !p2_in_surface)
-            return false;
-        if (p1_in_surface and p2_in_surface) {
-            double t = lowerNotNegative(t1, t2);
-            interseption.t = t;
-            if (t == t1) {
-                interseption.point = p1;
-            } else {
-                interseption.point = p2;
+        double ts[2] = {t1, t2};
+        for (double t : ts) {
+            if (t < 0.0)
+                continue;
+            Vec3 p_o = o_o + t * d_o;
+            double h = p_o.y; // height along +y in object space
+            if (h >= 0.0 && h <= height) {
+                t_hit = t;
+                p_hit_o = p_o;
+                break;
             }
-            Vec3 sub = interseption.point - center_base;
-            interseption.normal = (sub - sub.projection_normalized(direction)).norm();
-        } else if (p1_in_surface) {
-            interseption.t = t1;
-            interseption.point = p1;
-            Vec3 sub = interseption.point - center_base;
-            interseption.normal = (sub - sub.projection_normalized(direction)).norm();
-        } else {
-            interseption.t = t2;
-            interseption.point = p2;
-            Vec3 sub = interseption.point - center_base;
-            interseption.normal = (sub - sub.projection_normalized(direction)).norm();
         }
+
+        if (t_hit < 0.0)
+            return false;
+
+        interseption.t = t_hit;
+        interseption.point = ray.origin + t_hit * ray.direction; // world space
+
+        // Object-space gradient of x² + z² = radius²: (x, 0, z)
+        Vec3 g_o(p_hit_o.x, 0.0, p_hit_o.z);
+
+        Vec3 n_w = inv_matrix.transpose().transform(g_o, 0.0).norm();
+        if (n_w.dot(ray.direction) > 0.0)
+            n_w = -n_w;
+        interseption.normal = n_w;
+
         return true;
     }
+
     bool base(Ray3D& ray, Interseption& interseption) {
-        Vec3 dir = direction.norm();
+        Vec3 o_o = inv_matrix.transform(ray.origin, 1.0);
+        Vec3 d_o = inv_matrix.transform(ray.direction, 0.0);
 
-        Plane base_plane;
-        base_plane.setKnownPoint(center_base);
-        base_plane.setNormal(-dir);
-        base_plane.setColor(color);
-
-        if (!base_plane.intercepts(ray, interseption))
+        if (fabs(d_o.y) < 1e-12)
+            return false;
+        double t = -o_o.y / d_o.y;
+        if (t < 0.0)
             return false;
 
-        Vec3 diff = ray.at(interseption.t) - center_base;
-        Vec3 radial = diff - dir * diff.dot(dir);
-
-        if (radial.dot(radial) > radius * radius)
+        Vec3 p_o = o_o + t * d_o;
+        if (p_o.x * p_o.x + p_o.z * p_o.z > radius * radius)
             return false;
 
+        interseption.t = t;
+        interseption.point = ray.origin + t * ray.direction;
+
+        Vec3 g_o(0.0, -1.0, 0.0);
+        Vec3 n_w = inv_matrix.transpose().transform(g_o, 0.0).norm();
+        if (n_w.dot(ray.direction) > 0.0)
+            n_w = -n_w;
+        interseption.normal = n_w;
         return true;
     }
 
     bool top(Ray3D& ray, Interseption& interseption) {
-        Vec3 dir = direction.norm();
+        Vec3 o_o = inv_matrix.transform(ray.origin, 1.0);
+        Vec3 d_o = inv_matrix.transform(ray.direction, 0.0);
 
-        Plane top_plane;
-        top_plane.setKnownPoint(center_top);
-        top_plane.setNormal(dir);
-        top_plane.setColor(color);
-
-        if (!top_plane.intercepts(ray, interseption))
+        if (fabs(d_o.y) < 1e-12)
+            return false;
+        double t = (height - o_o.y) / d_o.y;
+        if (t < 0.0)
             return false;
 
-        Vec3 diff = ray.at(interseption.t) - center_top;
-        Vec3 radial = diff - dir * diff.dot(dir);
-
-        if (radial.dot(radial) > radius * radius)
+        Vec3 p_o = o_o + t * d_o;
+        if (p_o.x * p_o.x + p_o.z * p_o.z > radius * radius)
             return false;
 
+        interseption.t = t;
+        interseption.point = ray.origin + t * ray.direction;
+
+        Vec3 g_o(0.0, 1.0, 0.0);
+        Vec3 n_w = inv_matrix.transpose().transform(g_o, 0.0).norm();
+        if (n_w.dot(ray.direction) > 0.0)
+            n_w = -n_w;
+        interseption.normal = n_w;
         return true;
     }
-    Cilinder() = default;
 
-    void setRadius(double r) {
-        radius = r;
-    }
-    void setCenterBase(const Vec3& cb) {
-        center_base = cb;
-    }
-    void setDirection(const Vec3& d) {
-        direction = d.norm();
-    }
-    void setCenterTop(const Vec3& ct) {
-        center_top = ct;
-    }
-    void setHeight(double h) {
-        height = h;
-    }
-    void setIsBase(bool b) {
-        is_base = b;
-    }
-    void setIsTop(bool t) {
-        is_top = t;
+    Cilinder(const Vec3& base, double radius, double height, const Vec3& direction,
+             SurfaceProperties color)
+        : Shape(color), radius(radius), height(height), center_base(base),
+          direction(direction.norm()), center_top(base + direction.norm() * height), is_base(true),
+          is_top(true) {
+        // Object-space reference axis is +y. Build the rotation that takes
+        // the cylinder's world axis 'direction' to +y.
+        Vec3 target(0, 1, 0);
+        Vec3 axis = this->direction.cross(target);
+        double cos_angle = this->direction.dot(target);
+
+        Mat4 rotation = Mat4::identity();
+
+        if (cos_angle < -0.999999) {
+            // direction ≈ -target: rotate π about any perpendicular axis
+            Ray3D ray;
+            ray.origin = Vec3(0, 0, 0);
+            ray.direction = Vec3(1, 0, 0);
+            rotation = Mat4::rotation_any(M_PI, ray);
+        } else if (axis.mag() > 1e-8) {
+            Ray3D ray;
+            ray.origin = Vec3(0, 0, 0); // ← ensure origin is (0,0,0)
+            ray.direction = axis.norm();
+            double angle = std::acos(std::clamp(cos_angle, -1.0, 1.0));
+            rotation = Mat4::rotation_any(angle, ray);
+        }
+
+        // world → object: first translate base to origin, then rotate direction → +y
+        inv_matrix = rotation * Mat4::translation(-base.x, -base.y, -base.z);
     }
 
     bool intercepts(Ray3D& ray, Interseption& interseption) override {

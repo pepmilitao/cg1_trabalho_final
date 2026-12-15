@@ -89,22 +89,28 @@ class Eye {
     }
 
     int pick(int i, int j, const World& world) const {
-        Mat4 view = fromWorldMatrix();
-        World camera_world = transformWorld(world, view);
+        // Ray in camera space (camera at origin)
+        Ray3D ray_camera = generateRay(i, j);
 
-        Ray3D ray = generateRay(i, j);
+        // Camera → world: V⁻¹
+        Mat4 view_inv = toWorldMatrix(); // or inverse(fromWorldMatrix())
+
+        Ray3D ray_world;
+        ray_world.origin = view_inv.transform(ray_camera.origin, 1.0);
+        ray_world.direction = view_inv.transform(ray_camera.direction, 0.0);
 
         double closest_so_far = std::numeric_limits<double>::infinity();
         int closest_index = -1;
 
-        const auto& objects = camera_world.getObjects();
+        const auto& objects = world.getObjects(); // ← world objects, NOT camera_world
 
-        for (int index = 0; index < objects.size(); ++index) {
+        for (int index = 0; index < (int)objects.size(); ++index) {
             Interseption intersection;
 
-            if (objects[index]->intercepts(ray, intersection) && intersection.t > 0.0 &&
+            // objects[index]->intercepts expects WORLD-space ray;
+            // internally it applies inv_matrix to reach object space.
+            if (objects[index]->intercepts(ray_world, intersection) && intersection.t > 0.0 &&
                 intersection.t < closest_so_far) {
-
                 closest_so_far = intersection.t;
                 closest_index = index;
             }
