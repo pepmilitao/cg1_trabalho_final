@@ -70,11 +70,15 @@ bool drawCameraConfigs(cg::Eye& camera, Vector2& scroll, Rectangle& scroll_view,
     BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
                      static_cast<int>(scroll_view.width), static_cast<int>(scroll_view.height));
 
-    bool camera_changed = false;
+    Vector2 mouse = GetMousePosition();
+    bool mouseInsidePanel = CheckCollisionPointRec(mouse, scroll_view);
+
+    if (!mouseInsidePanel) GuiLock();
 
     auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
-
     auto panelX = [&](float x) { return scroll_view.x + x; };
+
+    bool camera_changed = false;
 
     // Tipo de projeção
     GuiLabel({panelX(15), panelY(10), 350, 20}, "Projecao");
@@ -123,6 +127,7 @@ bool drawCameraConfigs(cg::Eye& camera, Vector2& scroll, Rectangle& scroll_view,
     camera_changed |= drawSlider("Y min", camera.ymin, -200, 0, panelX(40), panelY(565));
     camera_changed |= drawSlider("Y max", camera.ymax, 0, 200, panelX(40), panelY(590));
 
+    GuiUnlock();
     EndScissorMode();
 
     return camera_changed;
@@ -149,15 +154,19 @@ struct TransformConfig {
 
 bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectangle& scroll_view,
                                Rectangle& scroll_content) {
-    scroll_content = {0, 0, 380, 810};
+    scroll_content = {0, 0, 380, 860};
     GuiScrollPanel({510, 40, 400, 490}, "Transformacoes matriciais", scroll_content, &scroll,
                    &scroll_view);
 
     BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
                      static_cast<int>(scroll_view.width), static_cast<int>(scroll_view.height));
 
-    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
+    Vector2 mouse = GetMousePosition();
+    bool mouseInsidePanel = CheckCollisionPointRec(mouse, scroll_view);
 
+    if (!mouseInsidePanel) GuiLock();
+
+    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
     auto panelX = [&](float x) { return scroll_view.x + x; };
 
     // Translação
@@ -208,6 +217,7 @@ bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectang
         config = TransformConfig{};
     }
 
+    GuiUnlock();
     EndScissorMode();
 
     return apply;
@@ -237,11 +247,10 @@ cg::Mat4 buildTransform(const TransformConfig& config) {
 
 bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
                       Rectangle& scroll_view, Rectangle& scroll_content) {
-    scroll_content = {0, 0, 380, 650};
     static bool type_edit_mode = false;
     static bool light_edit_mode = false;
 
-    scroll_content = {0, 0, 380, 850};
+    scroll_content = {0, 0, 380, 300};
 
     GuiScrollPanel({510, 40, 400, 490}, "Configuracoes de iluminacao", scroll_content, &scroll,
                    &scroll_view);
@@ -249,17 +258,21 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
     BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
                      static_cast<int>(scroll_view.width), static_cast<int>(scroll_view.height));
 
-    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
+    Vector2 mouse = GetMousePosition();
+    bool mouseInsidePanel = CheckCollisionPointRec(mouse, scroll_view);
 
+    if (!mouseInsidePanel) GuiLock();
+
+    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
     auto panelX = [&](float x) { return scroll_view.x + x; };
 
-    bool changed = false;
+    bool light_changed = false;
 
     // Adicionar luz
     if (GuiButton({panelX(15), panelY(15), 150, 25}, "Adicionar luz")) {
         world.addLight(std::make_shared<cg::Light>());
         selected_light = static_cast<int>(world.getLights().size()) - 1;
-        changed = true;
+        light_changed = true;
     }
 
     const auto& lights = world.getLights();
@@ -294,7 +307,7 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
                     std::min(selected_light, static_cast<int>(updated_lights.size()) - 1);
             }
 
-            changed = true;
+            light_changed = true;
         }
 
         // Configurações da luz selecionada
@@ -311,37 +324,37 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
                                &type) >= 0) {
                 if (type != static_cast<int>(light.type)) {
                     light.type = static_cast<cg::LightType>(type);
-                    changed = true;
+                    light_changed = true;
                 }
             }
 
             // Posição
             GuiLabel({panelX(15), panelY(170), 310, 20}, "Posicao");
 
-            changed |= drawSlider("X", light.position.x, -1000, 1000, panelX(40), panelY(200));
+            light_changed |= drawSlider("X", light.position.x, -1000, 1000, panelX(40), panelY(200));
 
-            changed |= drawSlider("Y", light.position.y, -1000, 1000, panelX(40), panelY(225));
+            light_changed |= drawSlider("Y", light.position.y, -1000, 1000, panelX(40), panelY(225));
 
-            changed |= drawSlider("Z", light.position.z, -1000, 1000, panelX(40), panelY(250));
+            light_changed |= drawSlider("Z", light.position.z, -1000, 1000, panelX(40), panelY(250));
 
             // Intensidade
             GuiLabel({panelX(15), panelY(295), 310, 20}, "Intensidade");
 
-            changed |= drawSlider("R", light.intensity.x, 0, 10, panelX(40), panelY(325));
+            light_changed |= drawSlider("R", light.intensity.x, 0, 10, panelX(40), panelY(325));
 
-            changed |= drawSlider("G", light.intensity.y, 0, 10, panelX(40), panelY(350));
+            light_changed |= drawSlider("G", light.intensity.y, 0, 10, panelX(40), panelY(350));
 
-            changed |= drawSlider("B", light.intensity.z, 0, 10, panelX(40), panelY(375));
+            light_changed |= drawSlider("B", light.intensity.z, 0, 10, panelX(40), panelY(375));
 
             // Direção: SPOT e DIRECT
             if (light.type == cg::SPOT || light.type == cg::DIRECT) {
                 GuiLabel({panelX(15), panelY(420), 310, 20}, "Direcao");
 
-                changed |= drawSlider("X", light.direction.x, -1, 1, panelX(40), panelY(450));
+                light_changed |= drawSlider("X", light.direction.x, -1, 1, panelX(40), panelY(450));
 
-                changed |= drawSlider("Y", light.direction.y, -1, 1, panelX(40), panelY(475));
+                light_changed |= drawSlider("Y", light.direction.y, -1, 1, panelX(40), panelY(475));
 
-                changed |= drawSlider("Z", light.direction.z, -1, 1, panelX(40), panelY(500));
+                light_changed |= drawSlider("Z", light.direction.z, -1, 1, panelX(40), panelY(500));
             }
 
             // Ângulo: somente SPOT
@@ -352,15 +365,16 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
 
                 if (drawSlider("Angulo", angle_degrees, 1, 90, panelX(40), panelY(575))) {
                     light.angle = angle_degrees * DEG2RAD;
-                    changed = true;
+                    light_changed = true;
                 }
             }
         }
     }
 
+    GuiUnlock();
     EndScissorMode();
 
-    return changed;
+    return light_changed;
 }
 
 void drawRenderConfigs(bool& realtime_render, Vector2& scroll, Rectangle& scroll_view,
@@ -373,14 +387,19 @@ void drawRenderConfigs(bool& realtime_render, Vector2& scroll, Rectangle& scroll
     BeginScissorMode(static_cast<int>(scroll_view.x), static_cast<int>(scroll_view.y),
                      static_cast<int>(scroll_view.width), static_cast<int>(scroll_view.height));
 
-    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
+    Vector2 mouse = GetMousePosition();
+    bool mouseInsidePanel = CheckCollisionPointRec(mouse, scroll_view);
 
+    if (!mouseInsidePanel) GuiLock();
+
+    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
     auto panelX = [&](float x) { return scroll_view.x + x; };
 
     GuiLabel({panelX(15), panelY(15), 310, 20}, "Modo de renderizacao");
 
     GuiCheckBox({panelX(15), panelY(45), 20, 20}, "Renderizar em tempo real", &realtime_render);
 
+    GuiUnlock();
     EndScissorMode();
 }
 
