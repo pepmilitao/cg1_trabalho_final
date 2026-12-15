@@ -163,7 +163,21 @@ class Eye {
     // Calcula a iluminação Phong
     Vec3 pixelColor(const World& world, const std::shared_ptr<Shape>& shape, const Vec3& dir,
                     const Interseption& intersection) const {
-        Vec3 e_ret = world.getAmbientLight().cross_at(shape->color.k_amb);
+        
+        // Cor do material no ponto: da textura, se houver, ou k_dif/k_amb
+        Vec3 k_dif = shape->color.k_dif;
+        Vec3 k_amb = shape->color.k_amb;
+
+        if (shape->color.texture && shape->color.texture->valid()) {
+            double u, v;
+
+            if (shape->uv(intersection.point, u, v)) {
+                k_dif = shape->color.texture->sample(u, v);
+                k_amb = k_dif;
+            }
+        }
+
+        Vec3 e_ret = world.getAmbientLight().cross_at(k_amb);
 
         Vec3 n = intersection.normal.norm();
         Vec3 v = (-1.0 * dir).norm();
@@ -227,7 +241,7 @@ class Eye {
                 Vec3 r = n * (2.0 * nl) - l;
                 double rv = r.dot(v);
 
-                Vec3 e_dif = light->intensity.cross_at(shape->color.k_dif) * nl;
+                Vec3 e_dif = light->intensity.cross_at(k_dif) * nl;
 
                 Vec3 e_esp = (rv > 0.0) ? light->intensity.cross_at(shape->color.k_esp) *
                                               std::pow(rv, shape->color.alpha)

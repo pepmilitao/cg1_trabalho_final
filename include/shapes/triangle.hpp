@@ -1,10 +1,12 @@
 #pragma once
+
 #include "general_utils/listmesh.hpp"
 #include "general_utils/mat4.hpp"
 #include "general_utils/vec3.hpp"
 #include "scene_utils/ray.hpp"
 #include "shapes/plane.hpp"
 #include "shapes/shape.hpp"
+
 #include <cmath>
 #include <memory>
 
@@ -18,13 +20,16 @@ class Triangle : public Shape {
         double area_triangulo = n.mag() * 0.5;
         n = n.norm();
 
-        // Criação do plano e intersecção
-        Plane plano;
-        plano.setKnownPoint(ponto_conhecido);
-        plano.setNormal(n);
-        plano.setColor(this->color);
-        if (!plano.intercepts(ray, interseption))
-            return false;
+        // Intersecção raio-plano feita aqui, sem criar um Plane temporário
+        double bottom = ray.direction.dot(n);
+        if (bottom == 0.0) return false;
+
+        double t = (ponto_conhecido - ray.origin).dot(n) / bottom;
+        if (t < 0) return false;
+
+        interseption.point = ray.at(t);
+        interseption.normal = n;
+        interseption.t = t;
 
         // Parte 2: ponto dentro do plano
         // Vetor ponto de referência - ponto de intersecção
@@ -54,7 +59,7 @@ class Triangle : public Shape {
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
         Interseption closest;
         closest.t = INFINITY;
-        for (auto face : this->lm.faces) {
+        for (const auto& face : this->lm.faces) {
 
             // Back-face culling
             Vec3 r1 = this->lm.vertices[face[1]] - this->lm.vertices[face[0]];

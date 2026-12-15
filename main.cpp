@@ -17,6 +17,30 @@
 #include <cmath>
 #include <iostream>
 #include <vector>
+#include <memory>
+
+// Função para carregar texturas
+std::shared_ptr<cg::Texture> loadTexture(const char* path) {
+    Image image = LoadImage(path);
+
+    if (image.data == nullptr)
+        return nullptr; // arquivo não encontrado: a cena usa a cor normal
+
+    Color* colors = LoadImageColors(image);
+
+    auto texture = std::make_shared<cg::Texture>();
+    texture->width = image.width;
+    texture->height = image.height;
+    texture->pixels.reserve(static_cast<std::size_t>(image.width) * image.height);
+
+    for (int k = 0; k < image.width * image.height; ++k) {
+        texture->pixels.push_back({colors[k].r / 255.0, colors[k].g / 255.0, colors[k].b / 255.0});
+    }
+
+    UnloadImageColors(colors);
+    UnloadImage(image);
+    return texture;
+}
 
 // Função auxiliar para criar sliders
 bool drawSlider(const char* label, double& value, double min, double max, float x, float y) {
@@ -372,7 +396,9 @@ int main() {
 
     // Cenário
     cg::World world;
-    cg::Pool scene(world);
+
+    auto wood_texture = loadTexture("textures/wood.png");
+    cg::Pool scene(world, wood_texture);
 
     // Buffers
     const std::size_t frame_size = static_cast<std::size_t>(camera.width_res) * camera.height_res;
