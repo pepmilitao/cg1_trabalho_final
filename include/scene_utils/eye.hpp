@@ -56,6 +56,16 @@ class Eye {
                            -k.dot(eye), 0, 0, 0, 1});
     }
 
+    // Coordenadas de câmera -> coordenadas de mundo
+    Mat4 toWorldMatrix() const {
+        Vec3 k = (eye - at).norm();
+        Vec3 i = up.cross(k).norm();
+        Vec3 j = k.cross(i);
+
+        return Mat4::from(
+            {i.x, j.x, k.x, eye.x, i.y, j.y, k.y, eye.y, i.z, j.z, k.z, eye.z, 0, 0, 0, 1});
+    }
+
     // Gera o raio de um pixel em coordenadas de câmera
     Ray3D generateRay(int i, int j) const {
         double dx = (xmax - xmin) / width_res;
@@ -120,8 +130,7 @@ class Eye {
         if (frame.size() != frame_size)
             throw std::invalid_argument("Invalid frame size");
 
-        Mat4 view = fromWorldMatrix();
-        World camera_world = transformWorld(world, view);
+        Mat4 to_world = toWorldMatrix();
 
         unsigned int num_threads = std::thread::hardware_concurrency();
 
@@ -142,13 +151,14 @@ class Eye {
             int rows = rows_per_thread + (t < remaining_rows ? 1 : 0);
             int end = start + rows;
 
-            threads.emplace_back([this, &frame, &camera_world, start, end]() {
+            threads.emplace_back([this, &to_world, &frame, &world, start, end]() {
                 for (int i = start; i < end; ++i) {
                     for (int j = 0; j < width_res; ++j) {
                         Ray3D ray = generateRay(i, j);
+                        ray.origin = to_world.transform(ray.origin, 1.0);
+                        ray.direction = to_world.transform(ray.direction, 0.0);
 
-                        frame[static_cast<std::size_t>(i) * width_res + j] =
-                            traceRay(ray, camera_world);
+                        frame[static_cast<std::size_t>(i) * width_res + j] = traceRay(ray, world);
                     }
                 }
             });
@@ -163,7 +173,7 @@ class Eye {
     // Calcula a iluminação Phong
     Vec3 pixelColor(const World& world, const std::shared_ptr<Shape>& shape, const Vec3& dir,
                     const Interseption& intersection) const {
-        
+
         // Cor do material no ponto: da textura, se houver, ou k_dif/k_amb
         Vec3 k_dif = shape->color.k_dif;
         Vec3 k_amb = shape->color.k_amb;

@@ -11,6 +11,7 @@ namespace cg {
 class Shape {
   public:
     SurfaceProperties color;
+    Mat4 inv_matrix;
 
     // Construtor padrão (sem argumentos) e construtor com cor
     Shape() = default;

@@ -16,8 +16,8 @@
 #include <chrono>
 #include <cmath>
 #include <iostream>
-#include <vector>
 #include <memory>
+#include <vector>
 
 // Função para carregar texturas
 std::shared_ptr<cg::Texture> loadTexture(const char* path) {

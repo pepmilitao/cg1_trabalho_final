@@ -76,6 +76,18 @@ class Mat4 {
         return Vec3{result[0] / result[3], result[1] / result[3], result[2] / result[3]};
     }
 
+    Mat4 transpose() const {
+        Mat4 result;
+
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                result(i, j) = (*this)(j, i);
+            }
+        }
+
+        return result;
+    }
+
     static Mat4 translation(double x, double y, double z) {
         return Mat4::from({1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1});
     }
