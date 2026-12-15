@@ -189,15 +189,15 @@ class Pool {
                                                      Vec3{0, 1, 0}, glass_material);
         glass->addObject(glass_stem);
 
-        // Bowl (cone, apex at stem top, opening upward)
-        auto glass_bowl = std::make_shared<Cone>();
-        glass_bowl->setVertice(glass_position + Vec3{0, 1.5 + 7.5, 0});        // Y = 94
-        glass_bowl->setCenterBase(glass_position + Vec3{0, 1.5 + 7.5 + 9, 0}); // Y = 103
-        glass_bowl->setDirection({0, 1, 0});
-        glass_bowl->setRadius(5);
-        glass_bowl->setHeight(9);
-        glass_bowl->setIsBase(true);
-        glass_bowl->setColor(glass_material);
+        // Base disk = rim (Y = 103), apex = stem top (Y = 94), cone opens upward.
+        // direction = base → apex = DOWN (0, -1, 0), height = 9, radius = 5.
+        auto glass_bowl = std::make_shared<Cone>(
+            glass_position + Vec3{0, 1.5 + 7.5 + 9, 0}, // base center at Y = 103 (rim)
+            5.0,                                        // radius at rim
+            9.0,                                        // height (base to apex)
+            Vec3{0, -1, 0},                             // axis base → apex = DOWN
+            glass_material);
+
         glass->addObject(glass_bowl);
 
         world.addObject(glass);

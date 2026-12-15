@@ -6,7 +6,6 @@
 #include "shapes/shape.hpp"
 #include <cmath>
 #include <memory>
-
 namespace cg {
 class Cone : public Shape {
   public:
@@ -16,83 +15,15 @@ class Cone : public Shape {
     Vec3 vertice;
     double height;
     bool is_base;
-    bool conic_surface(Ray3D& ray, Interseption& interseption) {
-        double tan_theta = radius / height;
-        double cos_theta2 = 1.0 / (1.0 + tan_theta * tan_theta);
-        Vec3 v = vertice - ray.origin;
-        double dn = ray.direction.dot(direction);
-        double dd = ray.direction.dot(ray.direction);
-        double vd = v.dot(ray.direction);
-        double vn = v.dot(direction);
-        double vv = v.dot(v);
+    Mat4 inv_matrix;
 
-        double a = dn * dn - dd * cos_theta2;
-        double b = 2.0 * (vd * cos_theta2 - vn * dn);
-        double c = vn * vn - vv * cos_theta2;
-
-        double delta = b * b - 4 * a * c;
-        if (delta < 0.0)
-            return false;
-        double sqrt_delta = sqrt(delta);
-        double t1 = (-b - sqrt_delta) / (2.0 * a);
-        double t2 = (-b + sqrt_delta) / (2.0 * a);
-
-        bool t1_possible = true;
-        bool t2_possible = true;
-        bool p1_in_surface = false;
-        bool p2_in_surface = false;
-        if (t1 < 0)
-            t1_possible = false;
-        if (t2 < 0)
-            t2_possible = false;
-        if (!t1_possible and !t2_possible)
-            return false;
-
-        Vec3 p1(0, 0, 0);
-        Vec3 p2(0, 0, 0);
-        if (t1_possible) {
-            p1 = ray.at(t1);
-            double height_p1 = (p1 - center_base).dot(direction);
-            p1_in_surface = height_p1 >= 0 and height_p1 <= height;
-        }
-        if (t2_possible) {
-            p2 = ray.at(t2);
-            double height_p2 = (p2 - center_base).dot(direction);
-            p2_in_surface = height_p2 >= 0 and height_p2 <= height;
-        }
-
-        if (!p1_in_surface and !p2_in_surface)
-            return false;
-        if (p1_in_surface and p2_in_surface) {
-            double t = lowerNotNegative(t1, t2);
-            interseption.t = t;
-            if (t == t1)
-                interseption.point = p1;
-            else
-                interseption.point = p2;
-        } else if (p1_in_surface) {
-            interseption.t = t1;
-            interseption.point = p1;
-        } else {
-            interseption.t = t2;
-            interseption.point = p2;
-        }
-        Vec3 q = interseption.point - vertice;
-        Vec3 n = direction * q.dot(direction) - q * cos_theta2;
-        interseption.normal = (-n).norm();
-        return true;
-    }
-    bool base(Ray3D& ray, Interseption& interseption) {
-        Plane base_plane;
-        base_plane.setKnownPoint(center_base);
-        base_plane.setNormal(-direction);
-        base_plane.setColor(color);
-
-        if (base_plane.intercepts(ray, interseption) &&
-            (ray.at(interseption.t) - center_base).mag() <= radius) {
-            return true;
-        }
-        return false;
+    Cone(const Vec3& base, double radius, double height, const Vec3& direction,
+         SurfaceProperties color)
+        : Shape(color), radius(radius), center_base(base), direction(direction.norm()),
+          height(height) {
+        vertice = base + this->direction * height;
+        is_base = true;
+        build_inv_matrix();
     }
 
     Cone() = default;
@@ -104,7 +35,7 @@ class Cone : public Shape {
         center_base = cb;
     }
     void setDirection(const Vec3& d) {
-        direction = d;
+        direction = d.norm();
     }
     void setVertice(const Vec3& v) {
         vertice = v;
@@ -116,30 +47,144 @@ class Cone : public Shape {
         is_base = b;
     }
 
+    void build_inv_matrix() {
+        Vec3 axis = (center_base - vertice).norm();
+        Vec3 target(0, 1, 0);
+
+        Vec3 rot_axis = axis.cross(target);
+        double cos_angle = axis.dot(target);
+
+        Mat4 rotation = Mat4::identity();
+        if (cos_angle < -0.999999) {
+            Ray3D ray;
+            ray.origin = Vec3(0, 0, 0);
+            ray.direction = Vec3(1, 0, 0);
+            rotation = Mat4::rotation_any(M_PI, ray);
+        } else if (rot_axis.mag() > 1e-8) {
+            Ray3D ray;
+            ray.origin = Vec3(0, 0, 0);
+            ray.direction = rot_axis.norm();
+            double angle = std::acos(std::clamp(cos_angle, -1.0, 1.0));
+            rotation = Mat4::rotation_any(-angle, ray);
+        }
+
+        inv_matrix = rotation * Mat4::translation(-vertice.x, -vertice.y, -vertice.z);
+    }
+
+    bool conic_surface(Ray3D& ray, Interseption& interseption) {
+        Vec3 o_o = inv_matrix.transform(ray.origin, 1.0);
+        Vec3 d_o = inv_matrix.transform(ray.direction, 0.0);
+        double k = radius / height;
+
+        double a = d_o.x * d_o.x + d_o.z * d_o.z - k * k * d_o.y * d_o.y;
+        double b = 2.0 * (o_o.x * d_o.x + o_o.z * d_o.z - k * k * o_o.y * d_o.y);
+        double c = o_o.x * o_o.x + o_o.z * o_o.z - k * k * o_o.y * o_o.y;
+
+        if (std::fabs(a) < 1e-12) {
+            if (std::fabs(b) < 1e-12)
+                return false;
+            double t = -c / b;
+            if (t < 0.0)
+                return false;
+            Vec3 p_o = o_o + t * d_o;
+            if (p_o.y < 0.0 || p_o.y > height)
+                return false;
+            interseption.t = t;
+            interseption.point = ray.origin + t * ray.direction;
+            Vec3 g_o(p_o.x, -k * k * p_o.y, p_o.z);
+            Vec3 n_w = inv_matrix.transpose().transform(g_o, 0.0).norm();
+            if (n_w.dot(ray.direction) > 0.0)
+                n_w = -n_w;
+            interseption.normal = n_w;
+            return true;
+        }
+
+        double delta = b * b - 4.0 * a * c;
+        if (delta < 0.0)
+            return false;
+        double sq = sqrt(delta);
+        double t1 = (-b - sq) / (2.0 * a);
+        double t2 = (-b + sq) / (2.0 * a);
+
+        double t_hit = -1.0;
+        Vec3 p_hit_o(0, 0, 0);
+        double ts[2] = {t1, t2};
+        for (double t : ts) {
+            if (t < 0.0)
+                continue;
+            Vec3 p_o = o_o + t * d_o;
+            if (p_o.y >= 0.0 && p_o.y <= height) {
+                t_hit = t;
+                p_hit_o = p_o;
+                break;
+            }
+        }
+        if (t_hit < 0.0)
+            return false;
+
+        interseption.t = t_hit;
+        interseption.point = ray.origin + t_hit * ray.direction;
+        Vec3 g_o(p_hit_o.x, -k * k * p_hit_o.y, p_hit_o.z);
+        Vec3 n_w = inv_matrix.transpose().transform(g_o, 0.0).norm();
+        if (n_w.dot(ray.direction) > 0.0)
+            n_w = -n_w;
+        interseption.normal = n_w;
+        return true;
+    }
+
+    bool base(Ray3D& ray, Interseption& interseption) {
+        if (!is_base)
+            return false;
+        Vec3 o_o = inv_matrix.transform(ray.origin, 1.0);
+        Vec3 d_o = inv_matrix.transform(ray.direction, 0.0);
+
+        if (std::fabs(d_o.y) < 1e-12)
+            return false;
+        double t = (height - o_o.y) / d_o.y;
+        if (t < 0.0)
+            return false;
+
+        Vec3 p_o = o_o + t * d_o;
+        if (p_o.x * p_o.x + p_o.z * p_o.z > radius * radius)
+            return false;
+
+        interseption.t = t;
+        interseption.point = ray.origin + t * ray.direction;
+        Vec3 g_o(0.0, 1.0, 0.0);
+        Vec3 n_w = inv_matrix.transpose().transform(g_o, 0.0).norm();
+        if (n_w.dot(ray.direction) > 0.0)
+            n_w = -n_w;
+        interseption.normal = n_w;
+        return true;
+    }
+
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
+        build_inv_matrix();
+
         Interseption int_sup;
         Interseption int_bas;
-        if (not conic_surface(ray, int_sup))
+        if (!conic_surface(ray, int_sup))
             int_sup.t = INFINITY;
-        if (not is_base or not base(ray, int_bas))
+        if (!base(ray, int_bas))
             int_bas.t = INFINITY;
+
+        if (!std::isfinite(int_sup.t) && !std::isfinite(int_bas.t))
+            return false;
+
         double t = lowerNotNegative(int_sup.t, int_bas.t);
         if (t == int_sup.t)
             interseption = int_sup;
-        if (t == int_bas.t)
+        else
             interseption = int_bas;
-        if (interseption.t == INFINITY)
-            return false;
         return true;
     }
 
     std::shared_ptr<Shape> transformed(const Mat4& matrix) const override {
         auto result = std::make_shared<Cone>(*this);
-
         result->center_base = matrix.transform(center_base, 1.0);
         result->vertice = matrix.transform(vertice, 1.0);
         result->direction = matrix.transform(direction, 0.0).norm();
-
+        result->build_inv_matrix();
         return result;
     }
 };
