@@ -1,6 +1,9 @@
 #pragma once
 
+#include "general_utils/texture.hpp"
 #include "general_utils/vec3.hpp"
+
+#include <memory>
 
 namespace cg {
 class SurfaceProperties {
@@ -9,6 +12,8 @@ class SurfaceProperties {
     Vec3 k_esp;
     Vec3 k_amb;
     double alpha = 1.0;
+
+    std::shared_ptr<Texture> texture;
 
     SurfaceProperties() = default;
 
