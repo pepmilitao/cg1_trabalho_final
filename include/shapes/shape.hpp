@@ -1,8 +1,10 @@
 #pragma once
+
 #include "general_utils/mat4.hpp"
 #include "scene_utils/interseption.hpp"
 #include "scene_utils/ray.hpp"
 #include "scene_utils/surface_properties.hpp"
+
 #include <memory>
 
 namespace cg {
@@ -26,6 +28,12 @@ class Shape {
         if (t1 < 0)
             return t2 >= 0 ? t2 : -1.0;
         return t1;
+    }
+
+    // Coordenadas de textura (u, v) de um ponto da superfície.
+    // Formas sem mapeamento de textura devolvem false.
+    virtual bool uv(const Vec3& point, double& u, double& v) const {
+        return false;
     }
 
     virtual bool intercepts(Ray3D& ray, Interseption& interseption) = 0;
