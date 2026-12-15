@@ -88,6 +88,22 @@ class Mat4 {
         return result;
     }
 
+    static cg::Mat4 invert_linear3x3(const cg::Mat4& M) {
+        double a = M(0, 0), b = M(0, 1), c = M(0, 2);
+        double d = M(1, 0), e = M(1, 1), f = M(1, 2);
+        double g = M(2, 0), h = M(2, 1), i = M(2, 2);
+
+        double A = (e * i - f * h), B = -(d * i - f * g), C = (d * h - e * g);
+        double D = -(b * i - c * h), E = (a * i - c * g), F = -(a * h - b * g);
+        double G = (b * f - c * e), H = -(a * f - c * d), I = (a * e - b * d);
+
+        double det = a * A + b * B + c * C;
+        double inv = 1.0 / det;
+
+        return cg::Mat4::from({A * inv, D * inv, G * inv, 0, B * inv, E * inv, H * inv, 0, C * inv,
+                               F * inv, I * inv, 0, 0, 0, 0, 1});
+    }
+
     static Mat4 translation(double x, double y, double z) {
         return Mat4::from({1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1});
     }
@@ -117,11 +133,16 @@ class Mat4 {
         return Mat4::from({c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
     }
 
-    static Mat4 rotation_any(double angle, Ray3D& ray) {
-        double cosa = cos(angle);
-        double sina = sin(angle);
+    static Mat4 rotation_any(double angle, const Ray3D& ray) {
+        // Guard: zero-length direction → no rotation
+        double len = ray.direction.mag();
+        if (len < 1e-12)
+            return Mat4::identity();
 
-        Vec3 axis = ray.direction.norm();
+        Vec3 axis = ray.direction / len; // unit axis (no division by zero)
+
+        double cosa = std::cos(angle);
+        double sina = std::sin(angle);
 
         double x = axis.x;
         double y = axis.y;
@@ -134,9 +155,17 @@ class Mat4 {
         double m31 = x * z * (1 - cosa) - y * sina;
         double m32 = y * z * (1 - cosa) + x * sina;
 
-        // Fórmula de Rodrigues
-        return Mat4::from({x * x * (1 - cosa) + cosa, m12, m13, 0, m21, y * y * (1 - cosa) + cosa,
-                           m23, 0, m31, m32, z * z * (1 - cosa) + cosa, 0, 0, 0, 0, 1});
+        // Rodrigues rotation about the axis through the ORIGIN
+        Mat4 R = Mat4::from({x * x * (1 - cosa) + cosa, m12, m13, 0, m21, y * y * (1 - cosa) + cosa,
+                             m23, 0, m31, m32, z * z * (1 - cosa) + cosa, 0, 0, 0, 0, 1});
+
+        // Rotation about the line through ray.origin with direction 'axis':
+        //   p' = T(origin) · R · T(−origin) · p
+        const Vec3& p = ray.origin;
+        if (p.mag() < 1e-12)
+            return R; // axis passes through the origin → no wrap needed
+
+        return Mat4::translation(p.x, p.y, p.z) * R * Mat4::translation(-p.x, -p.y, -p.z);
     }
 
     static Mat4 shearing(double sh_xy, double sh_xz, double sh_yx, double sh_yz, double sh_zx,

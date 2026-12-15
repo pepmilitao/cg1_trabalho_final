@@ -15,39 +15,16 @@ class Cone : public Shape {
     Vec3 vertice;
     double height;
     bool is_base;
-    Mat4 inv_matrix;
 
+    // Constructor: builds inv_matrix once from the initial placement.
     Cone(const Vec3& base, double radius, double height, const Vec3& direction,
          SurfaceProperties color)
         : Shape(color), radius(radius), center_base(base), direction(direction.norm()),
           height(height) {
         vertice = base + this->direction * height;
         is_base = true;
-        build_inv_matrix();
-    }
 
-    Cone() = default;
-
-    void setRadius(double r) {
-        radius = r;
-    }
-    void setCenterBase(const Vec3& cb) {
-        center_base = cb;
-    }
-    void setDirection(const Vec3& d) {
-        direction = d.norm();
-    }
-    void setVertice(const Vec3& v) {
-        vertice = v;
-    }
-    void setHeight(double h) {
-        height = h;
-    }
-    void setIsBase(bool b) {
-        is_base = b;
-    }
-
-    void build_inv_matrix() {
+        // world → object: translate apex to origin, rotate apex→base to +y
         Vec3 axis = (center_base - vertice).norm();
         Vec3 target(0, 1, 0);
 
@@ -71,6 +48,29 @@ class Cone : public Shape {
         inv_matrix = rotation * Mat4::translation(-vertice.x, -vertice.y, -vertice.z);
     }
 
+    Cone() = default;
+
+    // --- getters / setters ---
+    void setRadius(double r) {
+        radius = r;
+    }
+    void setCenterBase(const Vec3& cb) {
+        center_base = cb;
+    }
+    void setDirection(const Vec3& d) {
+        direction = d.norm();
+    }
+    void setVertice(const Vec3& v) {
+        vertice = v;
+    }
+    void setHeight(double h) {
+        height = h;
+    }
+    void setIsBase(bool b) {
+        is_base = b;
+    }
+
+    // --- Lateral conical surface (object space: apex at origin, axis +y) ---
     bool conic_surface(Ray3D& ray, Interseption& interseption) {
         Vec3 o_o = inv_matrix.transform(ray.origin, 1.0);
         Vec3 d_o = inv_matrix.transform(ray.direction, 0.0);
@@ -132,6 +132,7 @@ class Cone : public Shape {
         return true;
     }
 
+    // --- Base cap (object space: plane y = height, disk of radius 'radius') ---
     bool base(Ray3D& ray, Interseption& interseption) {
         if (!is_base)
             return false;
@@ -158,9 +159,8 @@ class Cone : public Shape {
         return true;
     }
 
+    // --- Intersection: no build_inv_matrix() here ---
     bool intercepts(Ray3D& ray, Interseption& interseption) override {
-        build_inv_matrix();
-
         Interseption int_sup;
         Interseption int_bas;
         if (!conic_surface(ray, int_sup))
@@ -179,12 +179,11 @@ class Cone : public Shape {
         return true;
     }
 
-    std::shared_ptr<Shape> transformed(const Mat4& matrix) const override {
+    // --- transformed: matrix is already inverted (world → object delta) ---
+    // Compose: inv_new = inv_old · inv_delta
+    std::shared_ptr<Shape> transformed(const Mat4& inv_delta) const override {
         auto result = std::make_shared<Cone>(*this);
-        result->center_base = matrix.transform(center_base, 1.0);
-        result->vertice = matrix.transform(vertice, 1.0);
-        result->direction = matrix.transform(direction, 0.0).norm();
-        result->build_inv_matrix();
+        result->inv_matrix = this->inv_matrix * inv_delta;
         return result;
     }
 };

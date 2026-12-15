@@ -1,7 +1,11 @@
 
 #pragma once
 
+#include "general_utils/mat4.hpp"
+#include "shapes/cilinder.hpp"
+#include "shapes/cone.hpp"
 #include "shapes/shape.hpp"
+#include "shapes/sphere.hpp"
 
 #include <limits>
 #include <memory>
@@ -12,6 +16,7 @@ namespace cg {
 class Group : public Shape {
   public:
     std::vector<std::shared_ptr<Shape>> objects;
+    cg::Mat4 inverse_matrix;
 
     void addObject(const std::shared_ptr<Shape>& object) {
         objects.push_back(object);
@@ -46,7 +51,13 @@ class Group : public Shape {
         result->setColor(this->color);
 
         for (const auto& object : objects) {
-            result->addObject(object->transformed(matrix));
+            if (dynamic_cast<cg::Sphere*>(object.get()) != nullptr ||
+                dynamic_cast<cg::Cilinder*>(object.get()) != nullptr ||
+                dynamic_cast<cg::Cone*>(object.get()) != nullptr) {
+                result->addObject(object->transformed(matrix));
+            } else {
+                result->addObject(object->transformed(inverse_matrix));
+            }
         }
 
         return result;

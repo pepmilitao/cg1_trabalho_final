@@ -195,9 +195,7 @@ class Cilinder : public Shape {
     std::shared_ptr<Shape> transformed(const Mat4& matrix) const override {
         auto result = std::make_shared<Cilinder>(*this);
 
-        result->center_base = matrix.transform(center_base, 1.0);
-        result->center_top = matrix.transform(center_top, 1.0);
-        result->direction = matrix.transform(direction, 0.0).norm();
+        result->inv_matrix = this->inv_matrix * matrix;
 
         return result;
     }

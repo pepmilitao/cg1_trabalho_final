@@ -53,7 +53,7 @@ class Sphere : public Shape {
     std::shared_ptr<Shape> transformed(const Mat4& matrix) const override {
         auto result = std::make_shared<Sphere>(*this);
 
-        result->center = matrix.transform(center, 1.0);
+        result->inv_matrix = this->inv_matrix * matrix;
 
         return result;
     }

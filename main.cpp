@@ -1,5 +1,7 @@
+#include "general_utils/mat4.hpp"
 #include "scenes/biblioteca.hpp"
 #include "scenes/dinner.hpp"
+#include "shapes/group.hpp"
 #define RAYGUI_IMPLEMENTATION
 #include <raygui.h>
 
@@ -73,7 +75,8 @@ bool drawCameraConfigs(cg::Eye& camera, Vector2& scroll, Rectangle& scroll_view,
     Vector2 mouse = GetMousePosition();
     bool mouseInsidePanel = CheckCollisionPointRec(mouse, scroll_view);
 
-    if (!mouseInsidePanel) GuiLock();
+    if (!mouseInsidePanel)
+        GuiLock();
 
     auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
     auto panelX = [&](float x) { return scroll_view.x + x; };
@@ -138,23 +141,19 @@ struct TransformConfig {
     cg::Vec3 rotation = {0, 0, 0};
     cg::Vec3 scale = {1, 1, 1};
 
-    // Cisalhamento
-    double sh_xy = 0;
-    double sh_xz = 0;
-    double sh_yx = 0;
-    double sh_yz = 0;
-    double sh_zx = 0;
-    double sh_zy = 0;
+    double sh_xy = 0, sh_xz = 0, sh_yx = 0, sh_yz = 0, sh_zx = 0, sh_zy = 0;
 
-    // Reflexão nos planos coordenados
-    bool reflect_xy = false;
-    bool reflect_xz = false;
-    bool reflect_yz = false;
+    bool reflect_xy = false, reflect_xz = false, reflect_yz = false;
+
+    // --- Ray-as-axis / ray-as-normal ---
+    bool use_ray_axis = false;   // rotation about arbitrary axis instead of X/Y/Z
+    bool use_ray_normal = false; // reflection about arbitrary plane instead of XY/XZ/YZ
+    cg::Ray3D axis_ray;          // origin + direction (direction is normalized when used)
 };
 
 bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectangle& scroll_view,
                                Rectangle& scroll_content) {
-    scroll_content = {0, 0, 380, 860};
+    scroll_content = {0, 0, 380, 1200};
     GuiScrollPanel({510, 40, 400, 490}, "Transformacoes matriciais", scroll_content, &scroll,
                    &scroll_view);
 
@@ -164,7 +163,8 @@ bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectang
     Vector2 mouse = GetMousePosition();
     bool mouseInsidePanel = CheckCollisionPointRec(mouse, scroll_view);
 
-    if (!mouseInsidePanel) GuiLock();
+    if (!mouseInsidePanel)
+        GuiLock();
 
     auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
     auto panelX = [&](float x) { return scroll_view.x + x; };
@@ -209,11 +209,29 @@ bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectang
 
     GuiCheckBox({panelX(40), panelY(675), 20, 20}, "Plano YZ", &config.reflect_yz);
 
-    // Aplicar
-    bool apply = GuiButton({panelX(40), panelY(715), 300, 30}, "Aplicar transformacao");
+    GuiLabel({panelX(15), panelY(720), 310, 20}, "Eixo / Normal (ray)");
 
-    // Resetar
-    if (GuiButton({panelX(40), panelY(760), 300, 30}, "Resetar valores")) {
+    GuiCheckBox({panelX(40), panelY(750), 20, 20}, "Usar ray como eixo de rotacao",
+                &config.use_ray_axis);
+    GuiCheckBox({panelX(40), panelY(780), 20, 20}, "Usar ray como normal de reflexao",
+                &config.use_ray_normal);
+
+    // Angulo (reusa rotation.x quando use_ray_axis)
+    drawSlider("Angulo", config.rotation.x, -180, 180, panelX(40), panelY(815));
+
+    GuiLabel({panelX(15), panelY(855), 310, 20}, "Ray origem");
+    drawSlider("Ox", config.axis_ray.origin.x, -500, 500, panelX(40), panelY(885));
+    drawSlider("Oy", config.axis_ray.origin.y, -500, 500, panelX(40), panelY(910));
+    drawSlider("Oz", config.axis_ray.origin.z, -500, 500, panelX(40), panelY(935));
+
+    GuiLabel({panelX(15), panelY(975), 310, 20}, "Ray direcao");
+    drawSlider("Dx", config.axis_ray.direction.x, -1, 1, panelX(40), panelY(1005));
+    drawSlider("Dy", config.axis_ray.direction.y, -1, 1, panelX(40), panelY(1030));
+    drawSlider("Dz", config.axis_ray.direction.z, -1, 1, panelX(40), panelY(1055));
+
+    // Aplicar / Resetar
+    bool apply = GuiButton({panelX(40), panelY(1100), 300, 30}, "Aplicar transformacao");
+    if (GuiButton({panelX(40), panelY(1140), 300, 30}, "Resetar valores")) {
         config = TransformConfig{};
     }
 
@@ -223,26 +241,68 @@ bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectang
     return apply;
 }
 
-cg::Mat4 buildTransform(const TransformConfig& config) {
+cg::Mat4 buildTransform(const TransformConfig& config, bool inverse = false) {
+    const double rx = config.rotation.x * DEG2RAD;
+    const double ry = config.rotation.y * DEG2RAD;
+    const double rz = config.rotation.z * DEG2RAD;
+
     cg::Mat4 T =
         cg::Mat4::translation(config.translation.x, config.translation.y, config.translation.z);
 
-    cg::Mat4 R = cg::Mat4::rotationZ(config.rotation.z * DEG2RAD) *
-                 cg::Mat4::rotationY(config.rotation.y * DEG2RAD) *
-                 cg::Mat4::rotationX(config.rotation.x * DEG2RAD);
+    // Rotation: arbitrary axis if requested, otherwise Z·Y·X Euler
+    cg::Mat4 R;
+    if (config.use_ray_axis) {
+        cg::Ray3D axis = config.axis_ray;
+        axis.direction = axis.direction.norm();
+        double angle = config.rotation.x * DEG2RAD; // reuse rotation.x as the angle
+        R = cg::Mat4::rotation_any(angle, axis);
+    } else {
+        R = cg::Mat4::rotationZ(rz) * cg::Mat4::rotationY(ry) * cg::Mat4::rotationX(rx);
+    }
 
     cg::Mat4 S = cg::Mat4::scale(config.scale.x, config.scale.y, config.scale.z);
 
     cg::Mat4 H = cg::Mat4::shearing(config.sh_xy, config.sh_xz, config.sh_yx, config.sh_yz,
                                     config.sh_zx, config.sh_zy);
 
-    // Reflexão nos planos:
-    // XY -> inverte Z
-    // XZ -> inverte Y
-    // YZ -> inverte X
-    cg::Mat4 F = cg::Mat4::reflection_XYZ(config.reflect_yz, config.reflect_xz, config.reflect_xy);
+    // Reflection: arbitrary plane if requested, otherwise coordinate planes
+    cg::Mat4 F;
+    if (config.use_ray_normal) {
+        F = cg::Mat4::reflection_any(config.axis_ray.direction, config.axis_ray.origin);
+    } else {
+        F = cg::Mat4::reflection_XYZ(config.reflect_yz, config.reflect_xz, config.reflect_xy);
+    }
 
-    return T * R * H * F * S;
+    if (!inverse)
+        return T * R * H * F * S;
+
+    // --- Inverse: reverse order, invert each factor analytically ---
+    cg::Mat4 T_inv =
+        cg::Mat4::translation(-config.translation.x, -config.translation.y, -config.translation.z);
+
+    cg::Mat4 R_inv;
+    if (config.use_ray_axis) {
+        cg::Ray3D axis = config.axis_ray;
+        axis.direction = axis.direction.norm();
+        double angle = config.rotation.x * DEG2RAD;
+        R_inv = cg::Mat4::rotation_any(-angle, axis);
+    } else {
+        R_inv = cg::Mat4::rotationX(-rx) * cg::Mat4::rotationY(-ry) * cg::Mat4::rotationZ(-rz);
+    }
+
+    cg::Mat4 S_inv =
+        cg::Mat4::scale(1.0 / config.scale.x, 1.0 / config.scale.y, 1.0 / config.scale.z);
+
+    cg::Mat4 H_inv = cg::Mat4::invert_linear3x3(H);
+
+    cg::Mat4 F_inv;
+    if (config.use_ray_normal) {
+        F_inv = F; // reflection is self-inverse
+    } else {
+        F_inv = F; // reflection_XYZ is also self-inverse
+    }
+
+    return S_inv * F_inv * H_inv * R_inv * T_inv;
 }
 
 bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
@@ -261,7 +321,8 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
     Vector2 mouse = GetMousePosition();
     bool mouseInsidePanel = CheckCollisionPointRec(mouse, scroll_view);
 
-    if (!mouseInsidePanel) GuiLock();
+    if (!mouseInsidePanel)
+        GuiLock();
 
     auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
     auto panelX = [&](float x) { return scroll_view.x + x; };
@@ -331,11 +392,14 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
             // Posição
             GuiLabel({panelX(15), panelY(170), 310, 20}, "Posicao");
 
-            light_changed |= drawSlider("X", light.position.x, -1000, 1000, panelX(40), panelY(200));
+            light_changed |=
+                drawSlider("X", light.position.x, -1000, 1000, panelX(40), panelY(200));
 
-            light_changed |= drawSlider("Y", light.position.y, -1000, 1000, panelX(40), panelY(225));
+            light_changed |=
+                drawSlider("Y", light.position.y, -1000, 1000, panelX(40), panelY(225));
 
-            light_changed |= drawSlider("Z", light.position.z, -1000, 1000, panelX(40), panelY(250));
+            light_changed |=
+                drawSlider("Z", light.position.z, -1000, 1000, panelX(40), panelY(250));
 
             // Intensidade
             GuiLabel({panelX(15), panelY(295), 310, 20}, "Intensidade");
@@ -390,7 +454,8 @@ void drawRenderConfigs(bool& realtime_render, Vector2& scroll, Rectangle& scroll
     Vector2 mouse = GetMousePosition();
     bool mouseInsidePanel = CheckCollisionPointRec(mouse, scroll_view);
 
-    if (!mouseInsidePanel) GuiLock();
+    if (!mouseInsidePanel)
+        GuiLock();
 
     auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
     auto panelX = [&](float x) { return scroll_view.x + x; };
@@ -526,9 +591,25 @@ int main() {
             if (drawTransformationConfigs(transform_config, scroll_transform, scroll_view,
                                           scroll_content)) {
                 if (selected_idx >= 0) {
-                    auto transformed = world.getObjects()[selected_idx]->transformed(
-                        buildTransform(transform_config));
+                    auto obj = world.getObjects()[selected_idx];
 
+                    cg::Mat4 T = buildTransform(transform_config);
+
+                    // Sphere, Cilinder, Cone use inv_matrix-based intersection:
+                    // their transformed() expects the ALREADY-INVERTED delta (world → object).
+                    bool uses_inv_matrix = dynamic_cast<cg::Sphere*>(obj.get()) != nullptr ||
+                                           dynamic_cast<cg::Cilinder*>(obj.get()) != nullptr ||
+                                           dynamic_cast<cg::Group*>(obj.get()) != nullptr ||
+                                           dynamic_cast<cg::Cone*>(obj.get()) != nullptr;
+
+                    cg::Mat4 delta =
+                        uses_inv_matrix ? buildTransform(transform_config, /*inverse=*/true) : T;
+
+                    if (dynamic_cast<cg::Group*>(obj.get()) != nullptr) {
+                        dynamic_cast<cg::Group*>(obj.get())->inverse_matrix = T;
+                    }
+
+                    auto transformed = obj->transformed(delta);
                     world.setObject(transformed, selected_idx);
                     needs_render = true;
                 }
