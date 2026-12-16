@@ -176,15 +176,18 @@ class Eye {
     Vec3 pixelColor(const World& world, const std::shared_ptr<Shape>& shape, const Vec3& dir,
                     const Interseption& intersection) const {
 
-        // Cor do material no ponto: da textura, se houver, ou k_dif/k_amb
-        Vec3 k_dif = shape->color.k_dif;
-        Vec3 k_amb = shape->color.k_amb;
+        // Se o objeto atingido faz parte de um Group, usa o material do filho atingido
+        const Shape& surface = intersection.hit ? *intersection.hit : *shape;
 
-        if (shape->color.texture && shape->color.texture->valid()) {
+        // Cor do material no ponto: da textura, se houver, ou k_dif/k_amb
+        Vec3 k_dif = surface.color.k_dif;
+        Vec3 k_amb = surface.color.k_amb;
+
+        if (surface.color.texture && surface.color.texture->valid()) {
             double u, v;
 
-            if (shape->uv(intersection.point, u, v)) {
-                k_dif = shape->color.texture->sample(u, v);
+            if (surface.uv(intersection.point, u, v)) {
+                k_dif = surface.color.texture->sample(u, v);
                 k_amb = k_dif;
             }
         }
@@ -255,8 +258,8 @@ class Eye {
 
                 Vec3 e_dif = light->intensity.cross_at(k_dif) * nl;
 
-                Vec3 e_esp = (rv > 0.0) ? light->intensity.cross_at(shape->color.k_esp) *
-                                              std::pow(rv, shape->color.alpha)
+                Vec3 e_esp = (rv > 0.0) ? light->intensity.cross_at(surface.color.k_esp) *
+                                              std::pow(rv, surface.color.alpha)
                                         : Vec3{0, 0, 0};
 
                 e_ret = e_ret + e_dif + e_esp;
