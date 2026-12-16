@@ -181,9 +181,9 @@ class Cone : public Shape {
 
     // --- transformed: matrix is already inverted (world → object delta) ---
     // Compose: inv_new = inv_old · inv_delta
-    std::shared_ptr<Shape> transformed(const Mat4& inv_delta) const override {
+    std::shared_ptr<Shape> transformed(const Mat4& matrix) const override {
         auto result = std::make_shared<Cone>(*this);
-        result->inv_matrix = this->inv_matrix * inv_delta;
+        result->inv_matrix = matrix * this->inv_matrix; // ← matrix on the LEFT
         return result;
     }
 };

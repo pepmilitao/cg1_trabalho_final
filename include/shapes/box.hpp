@@ -136,18 +136,26 @@ class Box : public Triangle {
         return true;
     }
 
-    // Sem este método, o Triangle devolveria um Triangle e a Box perderia o tipo
     std::shared_ptr<Shape> transformed(const Mat4& matrix) const override {
         auto result = std::make_shared<Box>(*this);
 
+        // Pivot the matrix around the box's center:
+        //   M_pivoted = T(center) · matrix · T(-center)
+        cg::Mat4 P = cg::Mat4::translation(center.x, center.y, center.z);
+        cg::Mat4 P_inv = cg::Mat4::translation(-center.x, -center.y, -center.z);
+        cg::Mat4 M_pivoted = P * matrix * P_inv;
+
         for (auto& vertex : result->lm.vertices) {
-            vertex = matrix.transform(vertex, 1.0);
+            vertex = M_pivoted.transform(vertex, 1.0);
         }
 
-        result->center = matrix.transform(center, 1.0);
-        result->axis_x = matrix.transform(axis_x, 0.0);
-        result->axis_y = matrix.transform(axis_y, 0.0);
-        result->axis_z = matrix.transform(axis_z, 0.0);
+        // Center moves by the matrix's translation (scale/shear don't move it):
+        result->center = M_pivoted.transform(center, 1.0);
+
+        // Axes: directions, only the linear part applies (w = 0)
+        result->axis_x = M_pivoted.transform(axis_x, 0.0);
+        result->axis_y = M_pivoted.transform(axis_y, 0.0);
+        result->axis_z = M_pivoted.transform(axis_z, 0.0);
 
         return result;
     }
