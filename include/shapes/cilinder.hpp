@@ -18,6 +18,49 @@ class Cilinder : public Shape {
     bool is_base;
     bool is_top;
 
+    // Tamanho (no mundo) de uma repetição da textura.
+    // 0 = cada face mostra a imagem inteira; > 0 = a imagem se repete a cada tile_size.
+    double tile_size = 0.0;
+
+    const char* typeName() const override { return "Cilindro"; }
+
+    void setTileSize(double size) {
+        tile_size = size;
+    }
+
+    bool uv(const Vec3& point, double& u, double& v) const override {
+        if (height <= 0.0 || radius <= 0.0)
+            return false;
+
+        // Ponto no espaço do objeto: base na origem, eixo ao longo de +y
+        Vec3 p = inv_matrix.transform(point, 1.0);
+
+        constexpr double eps = 1e-4;
+        const double two_pi = 2.0 * M_PI;
+
+        if (p.y < eps || p.y > height - eps) {
+            // Tampas: projeção planar do disco
+            u = 0.5 + p.x / (2.0 * radius);
+            v = 0.5 + p.z / (2.0 * radius);
+
+            if (tile_size > 0.0) {
+                u *= 2.0 * radius / tile_size;
+                v *= 2.0 * radius / tile_size;
+            }
+        } else {
+            // Superfície lateral: u = ângulo ao redor do eixo, v = altura
+            u = 0.5 + std::atan2(p.z, p.x) / two_pi;
+            v = p.y / height;
+
+            if (tile_size > 0.0) {
+                u *= two_pi * radius / tile_size;
+                v *= height / tile_size;
+            }
+        }
+
+        return true;
+    }
+
     bool cilindric_surface(Ray3D& ray, Interseption& interseption) {
         // Ray to object space
         Vec3 o_o = inv_matrix.transform(ray.origin, 1.0);
