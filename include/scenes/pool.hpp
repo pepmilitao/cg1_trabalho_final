@@ -22,19 +22,29 @@ class Pool {
   private:
     World& world;
 
+    // Adiciona o objeto ao grupo, se um grupo for passado, ou ao mundo
+    void addTo(const std::shared_ptr<Shape>& object, const std::shared_ptr<Group>& group) {
+        if (group)
+            group->addObject(object);
+        else
+            world.addObject(object);
+    }
+
     void addBox(Vec3 center, double width, double height, double depth, SurfaceProperties material,
-                double tile_size = 0.0) {
+                double tile_size = 0.0, const std::shared_ptr<Group>& group = nullptr) {
         auto box = std::make_shared<Box>(width, height, depth);
         box->setCenter(center);
         box->setTileSize(tile_size);
         box->setColor(material);
-        world.addObject(box);
+        addTo(box, group);
     }
 
     void addCylinder(Vec3 base, double radius, double height, SurfaceProperties material,
-                     const Vec3& dir = {0, 1, 0}) {
+                     const Vec3& dir = {0, 1, 0}, double tile_size = 0.0, 
+                     const std::shared_ptr<Group>& group = nullptr) {
         auto cylinder = std::make_shared<Cilinder>(base, radius, height, dir, material);
-        world.addObject(cylinder);
+        cylinder->setTileSize(tile_size);
+        addTo(cylinder, group);
     }
 
   public:
@@ -182,27 +192,33 @@ class Pool {
         }
 
         // ==================== TABLE STRUCTURE ====================
+        auto table = std::make_shared<Group>(); 
+
         const double leg_radius = 6.0;
         const double leg_height = height - top_height;
         for (double x : {-width / 2.0 + 30.0, width / 2.0 - 30.0}) {
             for (double z : {-depth / 2.0 + 25.0, depth / 2.0 - 25.0}) {
-                addCylinder(center + Vec3{x, 0, z}, leg_radius, leg_height, wood);
+                addCylinder(center + Vec3{x, 0, z}, leg_radius, leg_height, wood, {0, 1, 0},
+                            2.0 * M_PI * leg_radius, table);
             }
         }
 
         const double apron_y = height - top_height - apron_height / 2.0;
         addBox(center + Vec3{0, apron_y, 0}, width + 2.0 * border, apron_height,
-               depth + 2.0 * border, wood, 60);
+               depth + 2.0 * border, wood, 60, table);
 
-        addBox(center + Vec3{0, height - top_height / 2.0, 0}, width, top_height, depth, felt);
+        addBox(center + Vec3{0, height - top_height / 2.0, 0}, width, top_height, depth, felt, 0.0, table);
 
-        const double frame_y = height + frame_height / 2.0;
+        const double frame_extra = 5.0;
+        const double frame_box_height = frame_height + frame_extra;
+        const double frame_y = height + frame_height / 2.0 - frame_extra / 2.0;
+
         for (double z : {-depth / 2.0 - border / 2.0, depth / 2.0 + border / 2.0}) {
-            addBox(center + Vec3{0, frame_y, z}, width + 2.0 * border, frame_height, border, wood,
-                   60);
+            addBox(center + Vec3{0, frame_y, z}, width + 2.0 * border, frame_box_height, border,
+                   wood, 60, table);
         }
         for (double x : {-width / 2.0 - border / 2.0, width / 2.0 + border / 2.0}) {
-            addBox(center + Vec3{x, frame_y, 0}, border, frame_height, depth, wood, 60);
+            addBox(center + Vec3{x, frame_y, 0}, border, frame_box_height, depth, wood, 60, table);
         }
 
         // ==================== POCKETS ====================
@@ -215,9 +231,11 @@ class Pool {
                 Vec3 base = center + Vec3{x, height + pocket_epsilon - pocket_height, z};
                 auto pocket = std::make_shared<Cilinder>(base, pocket_radius, pocket_height,
                                                          Vec3{0, 1, 0}, hole);
-                world.addObject(pocket);
+                table->addObject(pocket);
             }
         }
+
+        world.addObject(table);
 
         // ==================== BALLS ====================
         const double ball_radius = 2.85;
@@ -270,6 +288,8 @@ class Pool {
         world.addObject(cue_butt);
 
         // ==================== SIDE TABLE ====================
+        auto side_table = std::make_shared<Group>();
+
         const double side_table_x = center.x + 250.0;
         const double side_table_z = center.z - 200.0;
         const double side_table_top_y = 75.0;
@@ -279,14 +299,16 @@ class Pool {
         const double side_leg_height = side_table_top_y - side_table_thick;
 
         addBox(Vec3{side_table_x, side_table_top_y - side_table_thick / 2.0, side_table_z},
-               side_table_size, side_table_thick, side_table_size, wood, 30);
+               side_table_size, side_table_thick, side_table_size, wood, 30, side_table);
 
         for (double dx : {-side_table_size / 2.0 + 5.0, side_table_size / 2.0 - 5.0}) {
             for (double dz : {-side_table_size / 2.0 + 5.0, side_table_size / 2.0 - 5.0}) {
                 addCylinder(Vec3{side_table_x + dx, 0, side_table_z + dz}, side_leg_radius,
-                            side_leg_height, wood);
+                            side_leg_height, wood, {0, 1, 0}, 2.0 * M_PI * leg_radius, side_table);
             }
         }
+
+        world.addObject(side_table);
 
         // ==================== GLASS ====================
         auto glass = std::make_shared<Group>();

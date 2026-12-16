@@ -12,6 +12,8 @@ class Sphere : public Shape {
     double radius;
     Vec3 center;
 
+    const char* typeName() const override { return "Esfera"; }
+
     // Construtor sem argumentos
     Sphere() = default;
 

@@ -11,6 +11,8 @@ class Plane : public Shape {
     Vec3 normal;
     Vec3 known_point;
 
+    const char* typeName() const override { return "Plano"; }
+
     Plane() = default;
 
     void setNormal(const Vec3& n) {

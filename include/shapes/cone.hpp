@@ -16,6 +16,8 @@ class Cone : public Shape {
     double height;
     bool is_base;
 
+    const char* typeName() const override { return "Cone"; }
+
     // Constructor: builds inv_matrix once from the initial placement.
     Cone(const Vec3& base, double radius, double height, const Vec3& direction,
          SurfaceProperties color)
