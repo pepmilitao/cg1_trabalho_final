@@ -24,6 +24,8 @@ class Box : public Triangle {
     // 0 = cada face mostra a imagem inteira; > 0 = a imagem se repete a cada tile_size.
     double tile_size = 0.0;
 
+    const char* typeName() const override { return "Caixa"; }
+
     Box() = default;
 
     Box(double width, double height, double depth) {
