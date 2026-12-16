@@ -22,7 +22,7 @@ class Cone : public Shape {
         : Shape(color), radius(radius), center_base(base), direction(direction.norm()),
           height(height) {
         vertice = base + this->direction * height;
-        is_base = true;
+        is_base = false;
 
         // world → object: translate apex to origin, rotate apex→base to +y
         Vec3 axis = (center_base - vertice).norm();

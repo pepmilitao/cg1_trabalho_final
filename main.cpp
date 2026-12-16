@@ -1,18 +1,17 @@
 #include "general_utils/mat4.hpp"
-#include "scenes/biblioteca.hpp"
-#include "scenes/dinner.hpp"
-#include "shapes/group.hpp"
-#define RAYGUI_IMPLEMENTATION
-#include <raygui.h>
-
-#include <raylib.h>
-
 #include "scene_utils/eye.hpp"
 #include "scene_utils/surface_properties.hpp"
 #include "scene_utils/world.hpp"
 #include "scenes/biblioteca.hpp"
+#include "scenes/dinner.hpp"
 #include "scenes/pool.hpp"
 #include "scenes/sphere.hpp"
+#include "shapes/group.hpp"
+
+#define RAYGUI_IMPLEMENTATION
+#include <raygui.h>
+
+#include <raylib.h>
 
 #include <algorithm>
 #include <chrono>
@@ -21,12 +20,12 @@
 #include <memory>
 #include <vector>
 
-// Função para carregar texturas
+// ==================== TEXTURE LOADING ====================
 std::shared_ptr<cg::Texture> loadTexture(const char* path) {
     Image image = LoadImage(path);
 
     if (image.data == nullptr)
-        return nullptr; // arquivo não encontrado: a cena usa a cor normal
+        return nullptr;
 
     Color* colors = LoadImageColors(image);
 
@@ -44,7 +43,7 @@ std::shared_ptr<cg::Texture> loadTexture(const char* path) {
     return texture;
 }
 
-// Função auxiliar para criar sliders
+// ==================== UI HELPERS ====================
 bool drawSlider(const char* label, double& value, double min, double max, float x, float y) {
     char value_text[32];
     std::snprintf(value_text, sizeof(value_text), "%.2f", value);
@@ -62,6 +61,7 @@ bool drawSlider(const char* label, double& value, double min, double max, float 
     return false;
 }
 
+// ==================== CAMERA PANEL ====================
 bool drawCameraConfigs(cg::Eye& camera, Vector2& scroll, Rectangle& scroll_view,
                        Rectangle& scroll_content) {
     scroll_content = {0, 0, 380, 680};
@@ -83,7 +83,7 @@ bool drawCameraConfigs(cg::Eye& camera, Vector2& scroll, Rectangle& scroll_view,
 
     bool camera_changed = false;
 
-    // Tipo de projeção
+    // Projeção
     GuiLabel({panelX(15), panelY(10), 350, 20}, "Projecao");
 
     int projection_option = static_cast<int>(camera.projection);
@@ -96,7 +96,7 @@ bool drawCameraConfigs(cg::Eye& camera, Vector2& scroll, Rectangle& scroll_view,
         camera_changed = true;
     }
 
-    // Posição da câmera
+    // Posição
     GuiLabel({panelX(15), panelY(80), 350, 20}, "Posicao (eye)");
 
     camera_changed |= drawSlider("X", camera.eye.x, 0, 1000, panelX(40), panelY(105));
@@ -136,6 +136,7 @@ bool drawCameraConfigs(cg::Eye& camera, Vector2& scroll, Rectangle& scroll_view,
     return camera_changed;
 }
 
+// ==================== TRANSFORM PANEL ====================
 struct TransformConfig {
     cg::Vec3 translation = {0, 0, 0};
     cg::Vec3 rotation = {0, 0, 0};
@@ -145,10 +146,9 @@ struct TransformConfig {
 
     bool reflect_xy = false, reflect_xz = false, reflect_yz = false;
 
-    // --- Ray-as-axis / ray-as-normal ---
-    bool use_ray_axis = false;   // rotation about arbitrary axis instead of X/Y/Z
-    bool use_ray_normal = false; // reflection about arbitrary plane instead of XY/XZ/YZ
-    cg::Ray3D axis_ray;          // origin + direction (direction is normalized when used)
+    bool use_ray_axis = false;
+    bool use_ray_normal = false;
+    cg::Ray3D axis_ray;
 };
 
 bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectangle& scroll_view,
@@ -204,11 +204,10 @@ bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectang
     GuiLabel({panelX(15), panelY(585), 310, 20}, "Reflexao");
 
     GuiCheckBox({panelX(40), panelY(615), 20, 20}, "Plano XY", &config.reflect_xy);
-
     GuiCheckBox({panelX(40), panelY(645), 20, 20}, "Plano XZ", &config.reflect_xz);
-
     GuiCheckBox({panelX(40), panelY(675), 20, 20}, "Plano YZ", &config.reflect_yz);
 
+    // Eixo / Normal arbitrário
     GuiLabel({panelX(15), panelY(720), 310, 20}, "Eixo / Normal (ray)");
 
     GuiCheckBox({panelX(40), panelY(750), 20, 20}, "Usar ray como eixo de rotacao",
@@ -216,7 +215,6 @@ bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectang
     GuiCheckBox({panelX(40), panelY(780), 20, 20}, "Usar ray como normal de reflexao",
                 &config.use_ray_normal);
 
-    // Angulo (reusa rotation.x quando use_ray_axis)
     drawSlider("Angulo", config.rotation.x, -180, 180, panelX(40), panelY(815));
 
     GuiLabel({panelX(15), panelY(855), 310, 20}, "Ray origem");
@@ -241,6 +239,7 @@ bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectang
     return apply;
 }
 
+// ==================== TRANSFORM BUILDER ====================
 cg::Mat4 buildTransform(const TransformConfig& config, bool inverse = false) {
     const double rx = config.rotation.x * DEG2RAD;
     const double ry = config.rotation.y * DEG2RAD;
@@ -249,12 +248,11 @@ cg::Mat4 buildTransform(const TransformConfig& config, bool inverse = false) {
     cg::Mat4 T =
         cg::Mat4::translation(config.translation.x, config.translation.y, config.translation.z);
 
-    // Rotation: arbitrary axis if requested, otherwise Z·Y·X Euler
     cg::Mat4 R;
     if (config.use_ray_axis) {
         cg::Ray3D axis = config.axis_ray;
         axis.direction = axis.direction.norm();
-        double angle = config.rotation.x * DEG2RAD; // reuse rotation.x as the angle
+        double angle = config.rotation.x * DEG2RAD;
         R = cg::Mat4::rotation_any(angle, axis);
     } else {
         R = cg::Mat4::rotationZ(rz) * cg::Mat4::rotationY(ry) * cg::Mat4::rotationX(rx);
@@ -265,7 +263,6 @@ cg::Mat4 buildTransform(const TransformConfig& config, bool inverse = false) {
     cg::Mat4 H = cg::Mat4::shearing(config.sh_xy, config.sh_xz, config.sh_yx, config.sh_yz,
                                     config.sh_zx, config.sh_zy);
 
-    // Reflection: arbitrary plane if requested, otherwise coordinate planes
     cg::Mat4 F;
     if (config.use_ray_normal) {
         F = cg::Mat4::reflection_any(config.axis_ray.direction, config.axis_ray.origin);
@@ -276,7 +273,6 @@ cg::Mat4 buildTransform(const TransformConfig& config, bool inverse = false) {
     if (!inverse)
         return T * R * H * F * S;
 
-    // --- Inverse: reverse order, invert each factor analytically ---
     cg::Mat4 T_inv =
         cg::Mat4::translation(-config.translation.x, -config.translation.y, -config.translation.z);
 
@@ -295,22 +291,17 @@ cg::Mat4 buildTransform(const TransformConfig& config, bool inverse = false) {
 
     cg::Mat4 H_inv = cg::Mat4::invert_linear3x3(H);
 
-    cg::Mat4 F_inv;
-    if (config.use_ray_normal) {
-        F_inv = F; // reflection is self-inverse
-    } else {
-        F_inv = F; // reflection_XYZ is also self-inverse
-    }
+    cg::Mat4 F_inv = F;
 
     return S_inv * F_inv * H_inv * R_inv * T_inv;
 }
 
+// ==================== LIGHT PANEL ====================
 bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
                       Rectangle& scroll_view, Rectangle& scroll_content) {
-    static bool type_edit_mode = false;
     static bool light_edit_mode = false;
 
-    scroll_content = {0, 0, 380, 300};
+    scroll_content = {0, 0, 380, 780}; // taller — ambient sliders added at top
 
     GuiScrollPanel({510, 40, 400, 490}, "Configuracoes de iluminacao", scroll_content, &scroll,
                    &scroll_view);
@@ -329,8 +320,23 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
 
     bool light_changed = false;
 
-    // Adicionar luz
-    if (GuiButton({panelX(15), panelY(15), 150, 25}, "Adicionar luz")) {
+    // ==================== LUZ AMBIENTE (GLOBAL) ====================
+    GuiLabel({panelX(15), panelY(15), 310, 20}, "Luz ambiente");
+
+    cg::Vec3 ambient = world.getAmbientLight();
+
+    bool ambient_changed = false;
+    ambient_changed |= drawSlider("R", ambient.x, 0, 1, panelX(40), panelY(45));
+    ambient_changed |= drawSlider("G", ambient.y, 0, 1, panelX(40), panelY(70));
+    ambient_changed |= drawSlider("B", ambient.z, 0, 1, panelX(40), panelY(95));
+
+    if (ambient_changed) {
+        world.setAmbientLight(ambient);
+        light_changed = true;
+    }
+
+    // ==================== LUZES ====================
+    if (GuiButton({panelX(15), panelY(135), 150, 25}, "Adicionar luz")) {
         world.addLight(std::make_shared<cg::Light>());
         selected_light = static_cast<int>(world.getLights().size()) - 1;
         light_changed = true;
@@ -340,23 +346,18 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
 
     if (lights.empty()) {
         selected_light = -1;
-        GuiLabel({panelX(15), panelY(55), 300, 20}, "Nenhuma luz cadastrada.");
+        GuiLabel({panelX(15), panelY(175), 300, 20}, "Nenhuma luz cadastrada.");
     } else {
-        // Garantir índice válido
         if (selected_light < 0 || selected_light >= static_cast<int>(lights.size())) {
             selected_light = 0;
         }
 
-        // Seleção da luz
-        GuiLabel({panelX(15), panelY(55), 80, 20}, "Luz:");
+        GuiLabel({panelX(15), panelY(175), 80, 20}, "Luz:");
 
-        int previous_light = selected_light;
-
-        GuiSpinner({panelX(100), panelY(50), 180, 25}, nullptr, &selected_light, 0,
+        GuiSpinner({panelX(100), panelY(170), 180, 25}, nullptr, &selected_light, 0,
                    static_cast<int>(lights.size()) - 1, light_edit_mode);
 
-        // Remover luz
-        if (GuiButton({panelX(290), panelY(50), 80, 25}, "Remover")) {
+        if (GuiButton({panelX(290), panelY(170), 80, 25}, "Remover")) {
             world.removeLight(selected_light);
 
             const auto& updated_lights = world.getLights();
@@ -371,17 +372,16 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
             light_changed = true;
         }
 
-        // Configurações da luz selecionada
         if (selected_light >= 0 && selected_light < static_cast<int>(world.getLights().size())) {
 
             cg::Light& light = *world.getLights()[selected_light];
 
-            // Tipo da luz
-            GuiLabel({panelX(15), panelY(95), 310, 20}, "Tipo de luz");
+            // Tipo
+            GuiLabel({panelX(15), panelY(215), 310, 20}, "Tipo de luz");
 
             int type = static_cast<int>(light.type);
 
-            if (GuiToggleGroup({panelX(15), panelY(125), 70, 25}, "Pontual;Spot;Direcional",
+            if (GuiToggleGroup({panelX(15), panelY(245), 70, 25}, "Pontual;Spot;Direcional",
                                &type) >= 0) {
                 if (type != static_cast<int>(light.type)) {
                     light.type = static_cast<cg::LightType>(type);
@@ -390,44 +390,38 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
             }
 
             // Posição
-            GuiLabel({panelX(15), panelY(170), 310, 20}, "Posicao");
+            GuiLabel({panelX(15), panelY(290), 310, 20}, "Posicao");
 
             light_changed |=
-                drawSlider("X", light.position.x, -1000, 1000, panelX(40), panelY(200));
-
+                drawSlider("X", light.position.x, -1000, 1000, panelX(40), panelY(320));
             light_changed |=
-                drawSlider("Y", light.position.y, -1000, 1000, panelX(40), panelY(225));
-
+                drawSlider("Y", light.position.y, -1000, 1000, panelX(40), panelY(345));
             light_changed |=
-                drawSlider("Z", light.position.z, -1000, 1000, panelX(40), panelY(250));
+                drawSlider("Z", light.position.z, -1000, 1000, panelX(40), panelY(370));
 
             // Intensidade
-            GuiLabel({panelX(15), panelY(295), 310, 20}, "Intensidade");
+            GuiLabel({panelX(15), panelY(415), 310, 20}, "Intensidade");
 
-            light_changed |= drawSlider("R", light.intensity.x, 0, 10, panelX(40), panelY(325));
+            light_changed |= drawSlider("R", light.intensity.x, 0, 10, panelX(40), panelY(445));
+            light_changed |= drawSlider("G", light.intensity.y, 0, 10, panelX(40), panelY(470));
+            light_changed |= drawSlider("B", light.intensity.z, 0, 10, panelX(40), panelY(495));
 
-            light_changed |= drawSlider("G", light.intensity.y, 0, 10, panelX(40), panelY(350));
-
-            light_changed |= drawSlider("B", light.intensity.z, 0, 10, panelX(40), panelY(375));
-
-            // Direção: SPOT e DIRECT
+            // Direção
             if (light.type == cg::SPOT || light.type == cg::DIRECT) {
-                GuiLabel({panelX(15), panelY(420), 310, 20}, "Direcao");
+                GuiLabel({panelX(15), panelY(540), 310, 20}, "Direcao");
 
-                light_changed |= drawSlider("X", light.direction.x, -1, 1, panelX(40), panelY(450));
-
-                light_changed |= drawSlider("Y", light.direction.y, -1, 1, panelX(40), panelY(475));
-
-                light_changed |= drawSlider("Z", light.direction.z, -1, 1, panelX(40), panelY(500));
+                light_changed |= drawSlider("X", light.direction.x, -1, 1, panelX(40), panelY(570));
+                light_changed |= drawSlider("Y", light.direction.y, -1, 1, panelX(40), panelY(595));
+                light_changed |= drawSlider("Z", light.direction.z, -1, 1, panelX(40), panelY(620));
             }
 
-            // Ângulo: somente SPOT
+            // Ângulo
             if (light.type == cg::SPOT) {
-                GuiLabel({panelX(15), panelY(545), 310, 20}, "Angulo de abertura (graus)");
+                GuiLabel({panelX(15), panelY(665), 310, 20}, "Angulo de abertura (graus)");
 
                 double angle_degrees = light.angle / DEG2RAD;
 
-                if (drawSlider("Angulo", angle_degrees, 1, 90, panelX(40), panelY(575))) {
+                if (drawSlider("Angulo", angle_degrees, 1, 90, panelX(40), panelY(695))) {
                     light.angle = angle_degrees * DEG2RAD;
                     light_changed = true;
                 }
@@ -441,6 +435,7 @@ bool drawLightConfigs(cg::World& world, int& selected_light, Vector2& scroll,
     return light_changed;
 }
 
+// ==================== RENDER PANEL ====================
 void drawRenderConfigs(bool& realtime_render, Vector2& scroll, Rectangle& scroll_view,
                        Rectangle& scroll_content) {
     scroll_content = {0, 0, 380, 300};
@@ -468,12 +463,12 @@ void drawRenderConfigs(bool& realtime_render, Vector2& scroll, Rectangle& scroll
     EndScissorMode();
 }
 
+// ==================== MAIN ====================
 int main() {
     SetTraceLogLevel(TraceLogLevel::LOG_NONE);
 
     // Câmera
     cg::Eye camera;
-
     camera.eye = {350, 230, 460};
     camera.at = {350, 100, 350};
     camera.up = {0, 1, 0};
@@ -483,7 +478,6 @@ int main() {
 
     auto wood_texture = loadTexture("textures/wood.png");
     cg::Pool scene(world, wood_texture);
-    // cg::SphereScene scene(world);
 
     // Buffers
     const std::size_t frame_size = static_cast<std::size_t>(camera.width_res) * camera.height_res;
@@ -495,7 +489,6 @@ int main() {
         return static_cast<unsigned char>(std::lround(std::clamp(value, 0.0, 1.0) * 255.0));
     };
 
-    // Converte o frame para pixels RGBA
     auto updatePixels = [&]() {
         for (int i = 0; i < camera.height_res; ++i) {
             for (int j = 0; j < camera.width_res; ++j) {
@@ -506,7 +499,6 @@ int main() {
         }
     };
 
-    // Renderiza a cena
     auto render = [&]() {
         auto start = std::chrono::high_resolution_clock::now();
         camera.renderFrame(world, frame);
@@ -524,9 +516,8 @@ int main() {
 
     InitWindow(camera.width_res + panel_width, camera.height_res, "CG1");
 
-    if (!IsWindowReady()) {
+    if (!IsWindowReady())
         return 1;
-    }
 
     SetTargetFPS(60);
 
@@ -546,7 +537,6 @@ int main() {
 
     TransformConfig transform_config;
     int selected_idx = -1;
-
     int selected_light = 0;
 
     int aba = 0;
@@ -554,7 +544,7 @@ int main() {
     bool needs_render = false;
 
     while (!WindowShouldClose()) {
-        // Picking: somente na região da imagem
+        // Picking
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             Vector2 mouse = GetMousePosition();
 
@@ -566,17 +556,14 @@ int main() {
 
                 selected_idx = camera.pick(i, j, world);
 
-                if (selected_idx >= 0) {
+                if (selected_idx >= 0)
                     std::cout << selected_idx << "\n";
-                }
             }
         }
 
         BeginDrawing();
-
         ClearBackground(GRAY);
 
-        // Imagem renderizada
         DrawTexture(texture, 0, 0, WHITE);
 
         // Abas
@@ -595,8 +582,6 @@ int main() {
 
                     cg::Mat4 T = buildTransform(transform_config);
 
-                    // Sphere, Cilinder, Cone use inv_matrix-based intersection:
-                    // their transformed() expects the ALREADY-INVERTED delta (world → object).
                     bool uses_inv_matrix = dynamic_cast<cg::Sphere*>(obj.get()) != nullptr ||
                                            dynamic_cast<cg::Cilinder*>(obj.get()) != nullptr ||
                                            dynamic_cast<cg::Group*>(obj.get()) != nullptr ||
@@ -605,9 +590,8 @@ int main() {
                     cg::Mat4 delta =
                         uses_inv_matrix ? buildTransform(transform_config, /*inverse=*/true) : T;
 
-                    if (dynamic_cast<cg::Group*>(obj.get()) != nullptr) {
+                    if (dynamic_cast<cg::Group*>(obj.get()) != nullptr)
                         dynamic_cast<cg::Group*>(obj.get())->inverse_matrix = T;
-                    }
 
                     auto transformed = obj->transformed(delta);
                     world.setObject(transformed, selected_idx);
@@ -628,9 +612,8 @@ int main() {
 
         EndDrawing();
 
-        // Renderiza em tempo real ou quando o mouse é solto
+        // Renderiza
         if (needs_render && (realtime_render || !IsMouseButtonDown(MOUSE_BUTTON_LEFT))) {
-
             render();
             UpdateTexture(texture, pixels.data());
             needs_render = false;
