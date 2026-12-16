@@ -14,6 +14,8 @@ class Triangle : public Shape {
   public:
     ListMesh lm;
 
+    const char* typeName() const override { return "Malha de triângulos"; }
+
     bool intercepts_triangle(Ray3D& ray, Interseption& interseption, Vec3& r1, Vec3& r2, Vec3& n,
                              Vec3& ponto_conhecido) {
         double area_triangulo = n.mag() * 0.5;
