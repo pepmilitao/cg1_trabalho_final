@@ -13,6 +13,11 @@ class Shape {
     SurfaceProperties color;
     Mat4 inv_matrix;
 
+    // Nome do tipo da forma, para mostrar na interface
+    virtual const char* typeName() const {
+        return "Objeto";
+    }
+
     // Construtor padrão (sem argumentos) e construtor com cor
     Shape() = default;
     Shape(SurfaceProperties color) : color(color) {}
