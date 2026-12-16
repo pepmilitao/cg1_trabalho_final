@@ -18,6 +18,8 @@ class Group : public Shape {
     std::vector<std::shared_ptr<Shape>> objects;
     cg::Mat4 inverse_matrix;
 
+    const char* typeName() const override { return "Grupo"; }
+
     void addObject(const std::shared_ptr<Shape>& object) {
         objects.push_back(object);
     }
@@ -33,6 +35,10 @@ class Group : public Shape {
 
             if (object->intercepts(ray, candidate) && candidate.t > 1e-8 &&
                 candidate.t < closest.t) {
+                // Se o filho for outro Group, ele já preencheu o objeto mais interno
+                if (!candidate.hit)
+                    candidate.hit = object.get();
+
                 closest = candidate;
                 found = true;
             }
