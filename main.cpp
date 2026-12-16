@@ -152,8 +152,8 @@ struct TransformConfig {
 };
 
 bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectangle& scroll_view,
-                               Rectangle& scroll_content) {
-    scroll_content = {0, 0, 380, 1200};
+                               Rectangle& scroll_content, const std::string& selection_info) {
+    scroll_content = {0, 0, 380, 1260};
     GuiScrollPanel({510, 40, 400, 490}, "Transformacoes matriciais", scroll_content, &scroll,
                    &scroll_view);
 
@@ -166,8 +166,11 @@ bool drawTransformationConfigs(TransformConfig& config, Vector2& scroll, Rectang
     if (!mouseInsidePanel)
         GuiLock();
 
-    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y; };
+    auto panelY = [&](float y) { return scroll_view.y + y + scroll.y + 30; };
     auto panelX = [&](float x) { return scroll_view.x + x; };
+
+    // Objeto selecionado
+    GuiLabel({panelX(15), panelY(-20), 350, 20}, selection_info.c_str());
 
     // Translação
     GuiLabel({panelX(15), panelY(15), 310, 20}, "Translacao");
@@ -569,6 +572,13 @@ int main() {
         // Abas
         GuiToggleGroup({510, 10, 98, 20}, "Camera;Transformações;Luz;Render", &aba);
 
+        std::string selection_info = "Nenhum objeto selecionado";
+
+        if (selected_idx >= 0 && selected_idx < static_cast<int>(world.getObjects().size())) {
+            selection_info = "Objeto #" + std::to_string(selected_idx) + " - " +
+                             world.getObjects()[selected_idx]->typeName();
+        }
+
         switch (aba) {
         case 0:
             needs_render |= drawCameraConfigs(camera, scroll_camera, scroll_view, scroll_content);
@@ -576,7 +586,7 @@ int main() {
 
         case 1:
             if (drawTransformationConfigs(transform_config, scroll_transform, scroll_view,
-                                          scroll_content)) {
+                                          scroll_content, selection_info)) {
                 if (selected_idx >= 0) {
                     auto obj = world.getObjects()[selected_idx];
 
